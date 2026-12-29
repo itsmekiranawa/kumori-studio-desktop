@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kumori / くもり — Studio Visualizer</title>
+  <title>Kumori Studio Desktop</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -14,7 +14,10 @@
   <!-- Google Fonts: Noto Sans JP & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@5.1.1/400.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@5.1.1/600.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@fontsource/iosevka@5.1.1/700.css" rel="stylesheet" />
 
   <style>
     :root {
@@ -49,20 +52,9 @@
       user-select: text;
     }
 
-    /* Solid 1-color window frame border untuk merapikan sudut membulat Windows 11 */
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      border: 1px solid var(--win-border);
-      border-radius: 8px;
-      pointer-events: none;
-      z-index: 9999;
-    }
-    @media (min-width: 1536px) {
-      body::after {
-        border-radius: 0;
-      }
+    /* Biarkan Windows 11 DWM yang mengatur sudut membulat & shadow secara native */
+    body.is-tauri-win {
+      overflow: hidden;
     }
 
     /* Sembunyikan scrollbar (scroll tetap berfungsi) */
@@ -293,6 +285,127 @@
       animation: statusBounce 280ms var(--ease-bounce);
     }
 
+    /* ==================== APP TOP TABS & TRANSITIONS ==================== */
+    .app-tab-bar {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background-color: rgba(239, 236, 229, 0.72);
+      border: 1px solid var(--mist-border);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    [data-ui-theme="dark"] .app-tab-bar {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: #2A303C;
+    }
+    .app-tab-indicator {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 7px;
+      background-color: var(--ink-charcoal);
+      transition: transform 340ms var(--ease-bounce), width 300ms var(--ease-spring);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .app-tab-btn {
+      position: relative;
+      z-index: 1;
+      height: 24px;
+      padding: 0 11px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--ink-charcoal);
+      opacity: 0.72;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 200ms ease, opacity 200ms ease;
+      background: transparent;
+      border: none;
+    }
+    .app-tab-btn:hover {
+      opacity: 1;
+    }
+    .app-tab-btn.is-active {
+      color: var(--bg-warm);
+      opacity: 1;
+    }
+
+    /* Smooth horizontal slide tab panel transition */
+    #appTabStage {
+      position: relative;
+      flex: 1 1 0%;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    .app-tab-panel {
+      width: 100%;
+      opacity: 0;
+      transform: translateX(0);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .app-tab-panel.is-hidden {
+      display: none !important;
+    }
+    .app-tab-panel.is-active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .app-tab-panel.slide-out-left {
+      opacity: 0;
+      transform: translateX(-36px);
+    }
+    .app-tab-panel.slide-out-right {
+      opacity: 0;
+      transform: translateX(36px);
+    }
+    .app-tab-panel.slide-in-from-right {
+      opacity: 0;
+      transform: translateX(36px);
+    }
+    .app-tab-panel.slide-in-from-left {
+      opacity: 0;
+      transform: translateX(-36px);
+    }
+    #studioMain.app-tab-panel {
+      flex: 1 1 0%;
+      min-height: 0;
+    }
+    #coverTabPane.app-tab-panel {
+      flex: 1 1 0%;
+      min-height: 0;
+    }
+    @media (min-width: 1024px) {
+      #coverTabPane {
+        height: 100%;
+        overflow: hidden;
+        align-items: stretch;
+      }
+      #coverLeftPane {
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #coverRightPane {
+        width: var(--sidebar-w, 390px);
+        flex-shrink: 0;
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: 1.5rem;
+      }
+    }
+
     /* ==================== RESIZABLE GUI PANES & CARDS ==================== */
     .pane-resizer-v {
       width: 12px;
@@ -397,6 +510,50 @@
         height: auto;
         align-self: stretch;
       }
+    }
+
+    /* ==================== COLLAPSIBLE ISLANDS / CARDS ==================== */
+    .collapsible-card {
+      transition: gap 240ms ease;
+    }
+    .collapsible-card.is-collapsed {
+      gap: 0 !important;
+    }
+    .card-collapse-header {
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-collapse-chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--accent-blue);
+      flex-shrink: 0;
+      transition: transform 280ms var(--ease-bounce), color 160ms ease;
+    }
+    .card-collapse-header:hover .card-collapse-chevron {
+      color: var(--ink-charcoal);
+    }
+    .collapsible-card.is-collapsed .card-collapse-chevron {
+      transform: rotate(-90deg);
+    }
+    .card-collapse-wrap {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+    .card-collapse-inner {
+      min-height: 0;
+      overflow: visible;
+    }
+    .collapsible-card.is-animating .card-collapse-inner,
+    .collapsible-card.is-collapsed .card-collapse-inner {
+      overflow: hidden;
+    }
+    .collapsible-card.is-collapsed .card-collapse-wrap {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      pointer-events: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -562,6 +719,7 @@
   <input id="logoInput" type="file" accept="image/png,image/svg+xml,image/webp" class="hidden" />
   <input id="bgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
   <input id="presetImportInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="ioLogoInput" type="file" accept="image/png,image/svg+xml,image/webp" class="hidden" />
 
   <!-- ==================== UNIFIED TOP HEADER & CUSTOM TITLEBAR ==================== -->
   <header id="titlebar" class="sticky top-0 z-30 w-full h-12 border-b border-[#E5E9EC] bg-[#F7F6F2] pl-4 pr-2.5 flex items-center justify-between gap-4 select-none">
@@ -575,11 +733,18 @@
       </svg>
       <div class="flex items-baseline gap-2 truncate">
         <h1 class="font-jp text-[0.8125rem] font-bold tracking-tight text-[#2B303A] truncate">
-          Kumori / くもり <span class="font-normal text-[#8DA2B5]">— Studio Visualizer</span>
+          Kumori Studio Desktop <span class="font-normal text-[#8DA2B5]">/ くもり</span>
         </h1>
         <span class="hidden md:inline text-[0.6875rem] text-[#8DA2B5]/80">@KumoriMusicWork</span>
       </div>
     </div>
+
+    <!-- Center: Compact App Tabs -->
+    <nav id="appTabBar" class="app-tab-bar" role="tablist" aria-label="Workspace Tabs">
+      <div id="appTabIndicator" class="app-tab-indicator"></div>
+      <button type="button" role="tab" aria-selected="true" data-tab-target="visualizer" data-i18n="tab_visualizer" class="app-tab-btn is-active">Visualizer Studio</button>
+      <button type="button" role="tab" aria-selected="false" data-tab-target="cover" data-i18n="tab_cover" class="app-tab-btn">Cover Art Studio</button>
+    </nav>
 
     <!-- Right Controls: Uniform Height (h-7) Status, UI Scale, Theme Toggle & Window Controls -->
     <div class="flex items-center gap-1.5 shrink-0">
@@ -661,7 +826,8 @@
   </header>
 
   <!-- ==================== MAIN STUDIO ==================== -->
-  <main id="studioMain" class="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 flex flex-col lg:flex-row gap-3 lg:gap-1.5 items-stretch lg:items-start">
+  <div id="appTabStage">
+  <main id="studioMain" role="tabpanel" data-tab-panel="visualizer" class="app-tab-panel is-active flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 flex flex-col lg:flex-row gap-3 lg:gap-1.5 items-stretch lg:items-start">
 
     <!-- LEFT COLUMN: CANVAS PREVIEW STAGE & PLAYBACK BAR -->
     <section id="leftStudioPane" class="w-full lg:flex-1 lg:min-w-[360px] flex flex-col gap-2.5 lg:sticky lg:top-14">
@@ -753,7 +919,7 @@
       </div>
 
       <!-- TEMPLATE / PRESET PICKER BAR (UNDER PREVIEW) -->
-      <div class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-col gap-2.5">
+      <div id="presetIslandCard" class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span data-i18n="preset_title" class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Template / Preset</span>
           <div class="flex items-center gap-3">
@@ -834,13 +1000,16 @@
         </div>
       </div>
 
-      <!-- Card 2: Gaya, Background & Teks -->
-      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card2_title">2. Gaya, Background & Teks</h2>
-          <button id="darkCanvasToggle" class="py-1 px-2.5 rounded-lg border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
-            Teks & Ikon: Gelap
-          </button>
+      <!-- Card 2: Background & Tema Kanvas -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card_bg_title">2. Background &amp; Tema</h2>
+          <div class="flex items-center gap-1.5">
+            <button id="visFrameToggle" type="button" data-i18n="cover_toggle_frame" class="btn-pill active py-1 px-2 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors cursor-pointer">Bingkai Editorial</button>
+            <button id="darkCanvasToggle" class="py-1 px-2.5 rounded-lg border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+              Teks &amp; Ikon: Gelap
+            </button>
+          </div>
         </div>
 
         <!-- Background Color & Image Controls -->
@@ -887,6 +1056,13 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Card 3: Teks, Font & Efek -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card_text_title">3. Teks, Font &amp; Efek</h2>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
@@ -901,6 +1077,61 @@
             <label for="tagInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_tag">Tag / Handle</label>
             <input id="tagInput" type="text" value="@KumoriMusicWork" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
           </div>
+          <div class="sm:col-span-2">
+            <span class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_font">Font Teks</span>
+            <div id="visFontWrap" class="relative">
+              <button id="visFontTriggerBtn" type="button" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs font-medium text-[#2B303A] hover:border-[#8DA2B5] focus:outline-none focus:border-[#2B303A] transition-colors flex items-center justify-between gap-2 cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <span id="visFontTriggerLabel" class="truncate">Default (Inter / Noto Sans JP)</span>
+                <svg id="visFontChevron" class="w-3.5 h-3.5 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <div id="visFontMenuPanel" class="preset-menu-panel pop-down absolute left-0 right-0 top-full mt-2 z-40 rounded-xl p-1.5" role="listbox"></div>
+            </div>
+          </div>
+
+          <!-- Text Style (Bold, Italic, Stroke, Letter Spacing) & Global Asset FX (Glow, Shadow) -->
+          <div class="sm:col-span-2 p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="label_text_fx">Gaya Teks &amp; Efek Aset</span>
+            <div class="grid grid-cols-5 gap-1">
+              <button id="visBoldBtn" type="button" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-bold cursor-pointer" title="Bold">B</button>
+              <button id="visItalicBtn" type="button" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] italic font-medium cursor-pointer" title="Italic">I</button>
+              <button id="visStrokeBtn" type="button" data-i18n="fx_stroke" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Outline / Stroke Teks">Stroke</button>
+              <button id="visGlowBtn" type="button" data-i18n="fx_glow" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Glow (Semua Aset)">Glow</button>
+              <button id="visShadowBtn" type="button" data-i18n="fx_shadow" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Shadow (Semua Aset)">Shadow</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span data-i18n="label_spacing">Spasi Teks</span>
+                  <span id="visSpacingVal" class="font-medium text-[#2B303A] tabular-nums">0 px</span>
+                </div>
+                <input id="visSpacingSlider" type="range" min="-2" max="14" step="0.5" value="0" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span data-i18n="label_fx_power">Intensitas FX</span>
+                  <span id="visFxPowerVal" class="font-medium text-[#2B303A] tabular-nums">18 px</span>
+                </div>
+                <input id="visFxPowerSlider" type="range" min="4" max="48" step="2" value="18" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Gaya Visualizer & Tata Letak -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card_layout_title">4. Gaya Visualizer &amp; Tata Letak</h2>
+          <div class="flex items-center gap-2.5">
+            <button id="toggleAllMotifsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+              Hide Hiasan
+            </button>
+            <button id="resetLayoutBtn" data-i18n="btn_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+              Reset
+            </button>
+          </div>
         </div>
 
         <div>
@@ -912,21 +1143,8 @@
           </div>
         </div>
 
-        <!-- Move, Resize, Hide & Waveform Size Controls -->
-        <div class="pt-3 border-t border-[#E5E9EC] flex flex-col gap-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[0.75rem] font-medium text-[#2B303A]" data-i18n="layout_section">Tata Letak, Ukuran & Visibilitas</span>
-            <div class="flex items-center gap-2.5">
-              <button id="toggleAllMotifsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
-                Hide Hiasan
-              </button>
-              <button id="resetLayoutBtn" data-i18n="btn_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
-                Reset
-              </button>
-            </div>
-          </div>
-
-          <!-- Element Selector Pills (All Elements + 4 Ornaments) -->
+        <!-- Element Selector Pills (All Elements + 4 Ornaments) -->
+        <div class="flex flex-col gap-1.5">
           <div class="grid grid-cols-5 gap-1">
             <button data-el="logo" data-i18n="pill_logo" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Logo</button>
             <button data-el="title" data-i18n="pill_title" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Judul</button>
@@ -940,92 +1158,160 @@
             <button data-el="motif3" data-i18n="pill_motif3" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 3</button>
             <button data-el="motif4" data-i18n="pill_motif4" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 4</button>
           </div>
+        </div>
 
-          <!-- Active Element Scale & Hide/Show -->
-          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
-            <div>
-              <div class="flex items-center justify-between gap-2 text-[0.6875rem] text-[#8DA2B5] mb-1.5">
-                <span><span data-i18n="label_size">Ukuran</span> <strong id="selectedElName" class="text-[#2B303A]">Waveform</strong> <span id="elScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
-                <button id="toggleElVisBtn" class="btn-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] cursor-pointer" title="Sembunyikan / Tampilkan elemen ini">
-                  <svg id="eyeShowIcon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <svg id="eyeHideIcon" class="hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                  <span id="toggleElVisLabel">Tampil</span>
-                </button>
-              </div>
-              <input id="elScaleSlider" type="range" min="0.35" max="2.5" step="0.05" value="1.0" class="w-full cursor-pointer" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                  <span data-i18n="label_wave_width">Lebar Wave / Bar</span>
-                  <span id="waveWidthVal" class="font-medium text-[#2B303A]">64%</span>
-                </div>
-                <input id="waveWidthSlider" type="range" min="25" max="95" step="1" value="64" class="w-full cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                  <span data-i18n="label_wave_thick">Ketebalan Garis</span>
-                  <span id="waveThickVal" class="font-medium text-[#2B303A]">1.0x</span>
-                </div>
-                <input id="waveThickSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Custom Text & Element Colors -->
-          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="label_colors">Warna Teks & Elemen</span>
-              <button id="resetColorsBtn" data-i18n="btn_reset_colors" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
-                Reset Warna
+        <!-- Active Element Scale & Hide/Show -->
+        <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-[0.6875rem] text-[#8DA2B5] mb-1.5">
+              <span><span data-i18n="label_size">Ukuran</span> <strong id="selectedElName" class="text-[#2B303A]">Waveform</strong> <span id="elScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
+              <button id="toggleElVisBtn" class="btn-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] cursor-pointer" title="Sembunyikan / Tampilkan elemen ini">
+                <svg id="eyeShowIcon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eyeHideIcon" class="hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <span id="toggleElVisLabel">Tampil</span>
               </button>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Judul Lagu">
-                <span data-i18n="color_title" class="text-[#8DA2B5] truncate">Judul</span>
-                <input id="colorTitle" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Channel / Artis">
-                <span data-i18n="color_artist" class="text-[#8DA2B5] truncate">Artis</span>
-                <input id="colorArtist" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Tag / Handle">
-                <span data-i18n="color_tag" class="text-[#8DA2B5] truncate">Tag</span>
-                <input id="colorTag" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Waveform / Spektrum">
-                <span data-i18n="color_wave" class="text-[#8DA2B5] truncate">Wave</span>
-                <input id="colorVisualizer" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Progress Bar">
-                <span data-i18n="color_bar" class="text-[#8DA2B5] truncate">Bar</span>
-                <input id="colorProgress" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Logo Vektor">
-                <span data-i18n="color_logo" class="text-[#8DA2B5] truncate">Logo</span>
-                <input id="colorLogo" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
+            <input id="elScaleSlider" type="range" min="0.35" max="2.5" step="0.05" value="1.0" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span data-i18n="label_wave_width">Lebar Wave / Bar</span>
+                <span id="waveWidthVal" class="font-medium text-[#2B303A]">64%</span>
+              </div>
+              <input id="waveWidthSlider" type="range" min="25" max="95" step="1" value="64" class="w-full cursor-pointer" />
             </div>
-            <div class="grid grid-cols-4 gap-1.5 text-[0.6875rem]">
-              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 1">
-                <span class="text-[#8DA2B5] truncate">H1</span>
-                <input id="colorMotif1" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 2">
-                <span class="text-[#8DA2B5] truncate">H2</span>
-                <input id="colorMotif2" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 3">
-                <span class="text-[#8DA2B5] truncate">H3</span>
-                <input id="colorMotif3" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
-              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 4">
-                <span class="text-[#8DA2B5] truncate">H4</span>
-                <input id="colorMotif4" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
-              </label>
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span data-i18n="label_wave_thick">Ketebalan Garis</span>
+                <span id="waveThickVal" class="font-medium text-[#2B303A]">1.0x</span>
+              </div>
+              <input id="waveThickSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Card 5: Warna Teks, Elemen & Efek -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card_colors_title">5. Warna Teks &amp; Elemen</h2>
+          <button id="resetColorsBtn" data-i18n="btn_reset_colors" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+            Reset Warna
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Judul Lagu">
+            <span data-i18n="color_title" class="text-[#8DA2B5] truncate">Judul</span>
+            <input id="colorTitle" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Channel / Artis">
+            <span data-i18n="color_artist" class="text-[#8DA2B5] truncate">Artis</span>
+            <input id="colorArtist" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Tag / Handle">
+            <span data-i18n="color_tag" class="text-[#8DA2B5] truncate">Tag</span>
+            <input id="colorTag" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Waveform / Spektrum">
+            <span data-i18n="color_wave" class="text-[#8DA2B5] truncate">Wave</span>
+            <input id="colorVisualizer" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Progress Bar">
+            <span data-i18n="color_bar" class="text-[#8DA2B5] truncate">Bar</span>
+            <input id="colorProgress" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Logo Vektor">
+            <span data-i18n="color_logo" class="text-[#8DA2B5] truncate">Logo</span>
+            <input id="colorLogo" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-[0.6875rem]">
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Stroke Teks">
+            <span data-i18n="fx_stroke" class="text-[#8DA2B5] truncate">Stroke</span>
+            <input id="visStrokeColor" type="color" value="#14171C" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Glow Aset">
+            <span data-i18n="fx_glow" class="text-[#8DA2B5] truncate">Glow</span>
+            <input id="visGlowColor" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 text-[0.6875rem]">
+          <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Hiasan 1">
+            <span class="text-[#8DA2B5] truncate">H1</span>
+            <input id="colorMotif1" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Hiasan 2">
+            <span class="text-[#8DA2B5] truncate">H2</span>
+            <input id="colorMotif2" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Hiasan 3">
+            <span class="text-[#8DA2B5] truncate">H3</span>
+            <input id="colorMotif3" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Hiasan 4">
+            <span class="text-[#8DA2B5] truncate">H4</span>
+            <input id="colorMotif4" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Card 2.5: Intro & Outro -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="io_card_title">Intro & Outro</h2>
+          <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#EFECE5]/60 border border-[#E5E9EC]">
+            <button data-io-preview="auto" data-i18n="io_prev_auto" class="io-prev-btn btn-pill active px-2 py-0.5 rounded-md border border-transparent text-[0.6875rem] font-medium cursor-pointer">Auto</button>
+            <button data-io-preview="intro" data-i18n="io_prev_intro" class="io-prev-btn btn-pill px-2 py-0.5 rounded-md border border-transparent text-[0.6875rem] font-medium cursor-pointer">Intro</button>
+            <button data-io-preview="outro" data-i18n="io_prev_outro" class="io-prev-btn btn-pill px-2 py-0.5 rounded-md border border-transparent text-[0.6875rem] font-medium cursor-pointer">Outro</button>
+          </div>
+        </div>
+
+        <!-- Intro & Outro Toggles + Duration Sliders -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <button id="introToggleBtn" class="btn-pill active px-2 py-0.5 rounded-md border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" data-i18n="io_intro_lbl">Intro</button>
+              <span id="introDurVal" class="text-[0.6875rem] font-medium text-[#2B303A] tabular-nums">3.0s</span>
+            </div>
+            <input id="introDurSlider" type="range" min="1" max="8" step="0.5" value="3.0" class="w-full cursor-pointer" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <button id="outroToggleBtn" class="btn-pill active px-2 py-0.5 rounded-md border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" data-i18n="io_outro_lbl">Outro</button>
+              <span id="outroDurVal" class="text-[0.6875rem] font-medium text-[#2B303A] tabular-nums">3.5s</span>
+            </div>
+            <input id="outroDurSlider" type="range" min="1" max="10" step="0.5" value="3.5" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Blur Intensity Slider -->
+        <div>
+          <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
+            <span data-i18n="io_blur_lbl">Blur Video Utama</span>
+            <span id="ioBlurVal" class="font-medium text-[#2B303A] tabular-nums">18 px</span>
+          </div>
+          <input id="ioBlurSlider" type="range" min="4" max="32" step="1" value="18" class="w-full cursor-pointer" />
+        </div>
+
+        <!-- Custom Intro/Outro Logo PNG -->
+        <div class="flex items-center gap-2">
+          <button id="uploadIoLogoBtn" data-i18n="io_upload_logo" class="flex-1 py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors cursor-pointer">
+            Logo Intro/Outro (Opsional)
+          </button>
+          <button id="resetIoLogoBtn" data-i18n="btn_reset" class="hidden py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors cursor-pointer">
+            Reset
+          </button>
+        </div>
+
+        <!-- Custom Intro/Outro Artist Name -->
+        <div>
+          <label for="ioArtistInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="io_artist_lbl">Teks Nama Artis (Intro/Outro)</label>
+          <input id="ioArtistInput" type="text" data-i18n-placeholder="io_artist_placeholder" placeholder="Kosongkan untuk ikut nama artis utama..." class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
         </div>
       </div>
 
@@ -1203,6 +1489,33 @@
           </div>
         </div>
 
+        <!-- Customizable Render Range (Start / Finish) -->
+        <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[0.75rem] font-medium text-[#2B303A]" data-i18n="label_render_range">Rentang Render</span>
+            <div class="flex items-center gap-2">
+              <span id="renderRangeDurBadge" class="text-[0.6875rem] font-medium text-[#8DA2B5] tabular-nums">Full</span>
+              <button id="renderRangeResetBtn" type="button" data-i18n="btn_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">Reset</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="renderStartInput" class="block text-[0.6875rem] text-[#8DA2B5] mb-1" data-i18n="label_render_start">Mulai (MM:SS)</label>
+              <div class="flex items-center gap-1">
+                <input id="renderStartInput" type="text" value="00:00" placeholder="00:00" class="w-full min-w-0 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] tabular-nums focus:outline-none focus:border-[#2B303A]" />
+                <button id="renderSetStartBtn" type="button" data-i18n="btn_set_now" class="px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors shrink-0 cursor-pointer" title="Ambil waktu putar saat ini">Set</button>
+              </div>
+            </div>
+            <div>
+              <label for="renderEndInput" class="block text-[0.6875rem] text-[#8DA2B5] mb-1" data-i18n="label_render_end">Selesai (MM:SS)</label>
+              <div class="flex items-center gap-1">
+                <input id="renderEndInput" type="text" value="" data-i18n-placeholder="render_end_placeholder" placeholder="Akhir" class="w-full min-w-0 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] tabular-nums focus:outline-none focus:border-[#2B303A]" />
+                <button id="renderSetEndBtn" type="button" data-i18n="btn_set_now" class="px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors shrink-0 cursor-pointer" title="Ambil waktu putar saat ini">Set</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Direct Offline Render Action -->
         <div class="flex flex-col gap-2 pt-2 border-t border-[#E5E9EC]">
           <button id="renderExportBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
@@ -1213,14 +1526,280 @@
             </svg>
             <span id="renderExportLabel" data-i18n="btn_render">Render & Export MP4</span>
           </button>
-          <p class="text-[0.6875rem] text-[#8DA2B5] leading-relaxed text-center">
-            <span data-i18n="render_desc">Merender langsung per frame (offline) ke file .MP4 lengkap dengan audio, tanpa perlu merekam layar secara real-time.</span>
-          </p>
         </div>
       </div>
 
     </aside>
   </main>
+
+  <!-- Hidden inputs for Cover Art Studio -->
+  <input id="coverBgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+  <input id="coverLogoInput" type="file" accept="image/png,image/svg+xml,image/webp" class="hidden" />
+
+  <!-- Tab 2: Cover Art Studio (Thumbnail & Album Cover Editor) -->
+  <section id="coverTabPane" role="tabpanel" data-tab-panel="cover" class="app-tab-panel is-hidden flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 flex flex-col lg:flex-row gap-3 lg:gap-4 items-stretch lg:items-start">
+
+    <!-- LEFT COLUMN: COVER CANVAS PREVIEW -->
+    <div id="coverLeftPane" class="w-full lg:flex-1 lg:min-w-[360px] flex flex-col gap-2.5">
+      <div id="coverCanvasStage" class="w-full bg-[#EFECE5]/60 border border-[#E5E9EC] rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+        <div class="flex-1 min-h-0 flex items-center justify-center overflow-auto">
+          <canvas id="coverCanvas" width="1920" height="1080" class="max-w-full max-h-[76vh] w-auto h-auto rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] block touch-none cursor-default"></canvas>
+        </div>
+        <div class="w-full flex items-center justify-between gap-2 px-1 pt-0.5 select-none shrink-0">
+          <span data-i18n="cover_hint" class="hidden sm:inline text-[0.6875rem] text-[#8DA2B5] truncate">Klik &amp; geser elemen di kanvas • Tarik titik sudut untuk resize</span>
+          <span id="coverResLabel" class="ml-auto text-[0.6875rem] font-medium text-[#2B303A] tabular-nums">1920 × 1080</span>
+        </div>
+      </div>
+
+      <!-- Platform Context Preview Bar (YouTube / Shorts / Spotify) -->
+      <div id="coverMockIslandCard" class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-col gap-2.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="cover_mock_title">Preview Platform</span>
+            <span id="coverMockMeta" class="text-[0.6875rem] text-[#8DA2B5]">YouTube Watch Feed • 16:9</span>
+          </div>
+          <div class="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC]">
+            <button type="button" data-mock="youtube" class="cover-mock-btn btn-pill active px-2.5 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer">YouTube</button>
+            <button type="button" data-mock="shorts" class="cover-mock-btn btn-pill px-2.5 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer">Shorts</button>
+            <button type="button" data-mock="spotify" class="cover-mock-btn btn-pill px-2.5 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer">Spotify</button>
+          </div>
+        </div>
+        <div id="coverMockViewport" class="w-full rounded-xl bg-[#EFECE5]/50 border border-[#E5E9EC] p-3 flex items-center justify-center min-h-[150px] overflow-hidden"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: COVER CONTROLS -->
+    <aside id="coverRightPane" class="w-full flex flex-col gap-3.5">
+
+      <!-- Cover Card 1: Format & Background -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="cover_card1">1. Format &amp; Background</h2>
+          <button id="coverInkToggle" type="button" class="py-1 px-2.5 rounded-lg border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors cursor-pointer">
+            Teks &amp; Ikon: Gelap
+          </button>
+        </div>
+
+        <!-- Ratio / Format Switcher -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-cover-ratio="16:9" data-i18n="cover_ratio_thumb" class="cover-ratio-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium cursor-pointer">16:9 Thumbnail</button>
+          <button type="button" data-cover-ratio="1:1" data-i18n="cover_ratio_album" class="cover-ratio-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium cursor-pointer">1:1 Album</button>
+          <button type="button" data-cover-ratio="9:16" data-i18n="cover_ratio_vert" class="cover-ratio-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium cursor-pointer">9:16 Vertikal</button>
+        </div>
+
+        <!-- Custom Resolution / Quality -->
+        <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="cover_custom_res">Resolusi / Kualitas</span>
+            <button id="coverResPreset3kBtn" type="button" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">3000×3000</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem]">
+              <span class="text-[#8DA2B5] text-[0.6875rem]">W</span>
+              <input id="coverWidthInput" type="number" min="500" max="4096" step="10" value="1920" class="w-full min-w-0 bg-transparent text-[#2B303A] font-medium tabular-nums focus:outline-none" />
+            </label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem]">
+              <span class="text-[#8DA2B5] text-[0.6875rem]">H</span>
+              <input id="coverHeightInput" type="number" min="500" max="4096" step="10" value="1080" class="w-full min-w-0 bg-transparent text-[#2B303A] font-medium tabular-nums focus:outline-none" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Background Color & Image -->
+        <div class="p-3 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[0.75rem] font-medium text-[#2B303A]" data-i18n="bg_canvas">Background Kanvas</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-cover-bg="#F7F6F2" data-light="false" class="cover-bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#F7F6F2;" title="Warm Off-White"></button>
+              <button type="button" data-cover-bg="#E5E9EC" data-light="false" class="cover-bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#E5E9EC;" title="Pale Mist"></button>
+              <button type="button" data-cover-bg="#8DA2B5" data-light="true" class="cover-bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#8DA2B5;" title="Muted Blue-Grey"></button>
+              <button type="button" data-cover-bg="#2B303A" data-light="true" class="cover-bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#2B303A;" title="Deep Slate"></button>
+              <button type="button" data-cover-bg="#14171C" data-light="true" class="cover-bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#14171C;" title="Midnight"></button>
+              <label class="w-5 h-5 rounded-full border border-[#2B303A]/40 overflow-hidden cursor-pointer flex items-center justify-center bg-white" title="Pilih Warna Bebas">
+                <input id="coverBgColorPicker" type="color" value="#F7F6F2" class="w-8 h-8 -m-2 cursor-pointer border-0 p-0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="coverUploadBgBtn" type="button" data-i18n="btn_upload_bg" class="flex-1 py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors cursor-pointer">Unggah Gambar Background</button>
+            <button id="coverResetBgBtn" type="button" data-i18n="btn_delete" class="hidden py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors cursor-pointer">Hapus</button>
+          </div>
+
+          <div id="coverBgImgControls" class="hidden grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span data-i18n="bg_blur">Blur Gambar</span>
+                <span id="coverBgBlurVal" class="font-medium text-[#2B303A]">0 px</span>
+              </div>
+              <input id="coverBgBlurSlider" type="range" min="0" max="24" step="1" value="0" class="w-full cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span data-i18n="bg_dim">Redupkan (Overlay)</span>
+                <span id="coverBgDimVal" class="font-medium text-[#2B303A]">25%</span>
+              </div>
+              <input id="coverBgDimSlider" type="range" min="0" max="80" step="5" value="25" class="w-full cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Aesthetic Toggles -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="coverFrameToggle" type="button" data-i18n="cover_toggle_frame" class="btn-pill active py-1.5 px-2.5 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium cursor-pointer">Bingkai Editorial</button>
+          <button id="coverVignetteToggle" type="button" data-i18n="cover_toggle_vignette" class="btn-pill py-1.5 px-2.5 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium cursor-pointer">Vignette Halus</button>
+        </div>
+      </div>
+
+      <!-- Cover Card 2: Logo, Teks & Efek -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="cover_card2">2. Logo, Teks &amp; Efek</h2>
+        </div>
+
+        <!-- Logo Upload -->
+        <div class="flex items-center gap-2">
+          <button id="coverUploadLogoBtn" type="button" data-i18n="btn_upload_logo" class="flex-1 py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors cursor-pointer">Unggah Logo PNG (Opsional)</button>
+          <button id="coverResetLogoBtn" type="button" data-i18n="btn_reset" class="hidden py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors cursor-pointer">Reset</button>
+        </div>
+
+        <!-- Text Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="sm:col-span-2">
+            <label for="coverTitleInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_song_title">Judul Lagu</label>
+            <input id="coverTitleInput" type="text" value="Afternoon Clouds / 午後のくもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
+          </div>
+          <div>
+            <label for="coverArtistInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_artist">Channel / Artis</label>
+            <input id="coverArtistInput" type="text" value="Kumori / くもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
+          </div>
+          <div>
+            <label for="coverTagInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="cover_label_badge">Badge / Tag</label>
+            <input id="coverTagInput" type="text" value="SINGLE • 2026" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
+          </div>
+          <div class="sm:col-span-2">
+            <span class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_font">Font Teks</span>
+            <div id="coverFontWrap" class="relative">
+              <button id="coverFontTriggerBtn" type="button" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs font-medium text-[#2B303A] hover:border-[#8DA2B5] focus:outline-none focus:border-[#2B303A] transition-colors flex items-center justify-between gap-2 cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <span id="coverFontTriggerLabel" class="truncate">Default (Inter / Noto Sans JP)</span>
+                <svg id="coverFontChevron" class="w-3.5 h-3.5 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <div id="coverFontMenuPanel" class="preset-menu-panel pop-down absolute left-0 right-0 top-full mt-2 z-40 rounded-xl p-1.5" role="listbox"></div>
+            </div>
+          </div>
+
+          <!-- Text Style (Bold, Italic, Stroke, Letter Spacing) & Global Asset FX (Glow, Shadow) -->
+          <div class="sm:col-span-2 p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="label_text_fx">Gaya Teks &amp; Efek Aset</span>
+            <div class="grid grid-cols-5 gap-1">
+              <button id="coverBoldBtn" type="button" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-bold cursor-pointer" title="Bold">B</button>
+              <button id="coverItalicBtn" type="button" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] italic font-medium cursor-pointer" title="Italic">I</button>
+              <button id="coverStrokeBtn" type="button" data-i18n="fx_stroke" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Outline / Stroke Teks">Stroke</button>
+              <button id="coverGlowBtn" type="button" data-i18n="fx_glow" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Glow (Semua Aset)">Glow</button>
+              <button id="coverShadowBtn" type="button" data-i18n="fx_shadow" class="btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer" title="Shadow (Semua Aset)">Shadow</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span data-i18n="label_spacing">Spasi Teks</span>
+                  <span id="coverSpacingVal" class="font-medium text-[#2B303A] tabular-nums">0 px</span>
+                </div>
+                <input id="coverSpacingSlider" type="range" min="-2" max="14" step="0.5" value="0" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span data-i18n="label_fx_power">Intensitas FX</span>
+                  <span id="coverFxPowerVal" class="font-medium text-[#2B303A] tabular-nums">18 px</span>
+                </div>
+                <input id="coverFxPowerSlider" type="range" min="4" max="48" step="2" value="18" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cover Card 3: Tata Letak & Ukuran -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="cover_card_layout">3. Tata Letak &amp; Ukuran</h2>
+          <button id="coverResetLayoutBtn" type="button" data-i18n="btn_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">Reset</button>
+        </div>
+
+        <!-- Element Selector & Scale / Visibility -->
+        <div class="grid grid-cols-4 gap-1">
+          <button type="button" data-cover-el="logo" data-i18n="pill_logo" class="cover-el-btn btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer">Logo</button>
+          <button type="button" data-cover-el="title" data-i18n="pill_title" class="cover-el-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer">Judul</button>
+          <button type="button" data-cover-el="tag" data-i18n="pill_tag" class="cover-el-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer">Tag</button>
+          <button type="button" data-cover-el="motif" data-i18n="cover_pill_motif" class="cover-el-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium cursor-pointer">Hiasan</button>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 text-[0.6875rem] text-[#8DA2B5]">
+            <span><span data-i18n="label_size">Ukuran</span> <strong id="coverSelElName" class="text-[#2B303A]">Logo</strong> <span id="coverElScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
+            <button id="coverToggleVisBtn" type="button" class="btn-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] cursor-pointer">
+              <span id="coverToggleVisLabel">Tampil</span>
+            </button>
+          </div>
+          <input id="coverElScaleSlider" type="range" min="0.4" max="2.5" step="0.05" value="1.0" class="w-full cursor-pointer" />
+        </div>
+      </div>
+
+      <!-- Cover Card 4: Warna & Export -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="cover_card3">4. Warna &amp; Export</h2>
+          <button id="coverResetColorsBtn" type="button" data-i18n="btn_reset_colors" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">Reset Warna</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer">
+            <span data-i18n="color_title" class="text-[#8DA2B5] truncate">Judul</span>
+            <input id="coverColorTitle" type="color" value="#242933" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer">
+            <span data-i18n="color_artist" class="text-[#8DA2B5] truncate">Artis</span>
+            <input id="coverColorArtist" type="color" value="#7F95AA" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer">
+            <span data-i18n="color_tag" class="text-[#8DA2B5] truncate">Tag</span>
+            <input id="coverColorTag" type="color" value="#7F95AA" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer">
+            <span data-i18n="color_logo" class="text-[#8DA2B5] truncate">Logo</span>
+            <input id="coverColorLogo" type="color" value="#242933" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer col-span-2">
+            <span data-i18n="cover_color_frame" class="text-[#8DA2B5] truncate">Bingkai &amp; Hiasan</span>
+            <input id="coverColorFrame" type="color" value="#7F95AA" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-[0.6875rem]">
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Stroke Teks">
+            <span data-i18n="fx_stroke" class="text-[#8DA2B5] truncate">Stroke</span>
+            <input id="coverStrokeColor" type="color" value="#14171C" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#EFECE5]/60 cursor-pointer" title="Warna Glow Aset">
+            <span data-i18n="fx_glow" class="text-[#8DA2B5] truncate">Glow</span>
+            <input id="coverGlowColor" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#E5E9EC]">
+          <button id="coverExportPngBtn" type="button" data-i18n="cover_export_png" class="py-2.5 px-3 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity cursor-pointer">
+            Export PNG
+          </button>
+          <button id="coverExportJpgBtn" type="button" data-i18n="cover_export_jpg" class="py-2.5 px-3 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[#2B303A] text-xs font-medium hover:border-[#2B303A] transition-colors cursor-pointer">
+            Export JPG
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </section>
+  </div>
 
   <!-- ==================== JAVASCRIPT ENGINE ==================== -->
   <script>
@@ -1231,10 +1810,38 @@
       const invoke = window.__TAURI__?.core?.invoke;
       if (!invoke) return;
 
+      document.documentElement.classList.add('is-tauri-win');
+      document.body.classList.add('is-tauri-win');
+
       const winControls = document.getElementById('winControls');
       const titlebar = document.getElementById('titlebar');
       winControls.classList.remove('hidden');
       winControls.classList.add('flex');
+
+      async function syncMaximizedState() {
+        try {
+          const isMax = await invoke('win_is_maximized');
+          document.body.classList.toggle('is-maximized', !!isMax);
+        } catch (_) {}
+      }
+
+      async function handleToggleMax() {
+        try {
+          const isMax = await invoke('win_toggle_maximize');
+          if (typeof isMax === 'boolean') {
+            document.body.classList.toggle('is-maximized', isMax);
+          } else {
+            syncMaximizedState();
+          }
+        } catch (_) {}
+      }
+
+      syncMaximizedState();
+      let maxSyncTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(maxSyncTimer);
+        maxSyncTimer = setTimeout(syncMaximizedState, 80);
+      });
 
       titlebar.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
@@ -1244,17 +1851,90 @@
 
       titlebar.addEventListener('dblclick', (e) => {
         if (e.target.closest('button, input, select, a')) return;
-        invoke('win_toggle_maximize');
+        handleToggleMax();
       });
 
       document.getElementById('winMinBtn').addEventListener('click', () => invoke('win_minimize'));
-      document.getElementById('winMaxBtn').addEventListener('click', () => invoke('win_toggle_maximize'));
+      document.getElementById('winMaxBtn').addEventListener('click', handleToggleMax);
       document.getElementById('winCloseBtn').addEventListener('click', () => invoke('win_close'));
     })();
 
     /* ========================================================================
        1. STATE & CONFIGURATION
        ======================================================================== */
+    const FONT_FAMILIES = {
+      default:   { label: 'Default (Inter / Noto Sans JP)', css: '"Noto Sans JP", "Inter", sans-serif' },
+      monograph: { label: 'Monograph',                      css: '"Monograph", "Space Mono", "Noto Sans JP", monospace' },
+      jetbrains: { label: 'JetBrains Mono',                 css: '"JetBrains Mono", "Noto Sans JP", monospace' },
+      iosevka:   { label: 'Iosevka',                        css: '"Iosevka", "Iosevka Web", "Noto Sans JP", monospace' },
+      shippori:  { label: 'Shippori Mincho',                css: '"Shippori Mincho", "Noto Sans JP", serif' },
+      zenmaru:   { label: 'Zen Maru Gothic',                css: '"Zen Maru Gothic", "Noto Sans JP", sans-serif' },
+    };
+
+    function getCanvasFontCSS(key) {
+      return (FONT_FAMILIES[key] || FONT_FAMILIES.default).css;
+    }
+
+    function buildCanvasFont(baseWeight, sizePx, fontKey, isBold, isItalic) {
+      const weight = isBold ? Math.min(900, Math.max(700, baseWeight + 200)) : baseWeight;
+      const style = isItalic ? 'italic ' : '';
+      return `${style}${weight} ${sizePx}px ${getCanvasFontCSS(fontKey)}`;
+    }
+
+    function withAssetFX(targetCtx, fx, resScale, drawFn) {
+      const hasShadow = !!fx.fxShadow;
+      const hasGlow = !!fx.fxGlow;
+      if (!hasShadow && !hasGlow) {
+        drawFn();
+        return;
+      }
+      const blur = Math.max(2, (fx.fxPower || 18) * resScale);
+      if (hasShadow) {
+        targetCtx.save();
+        targetCtx.shadowColor = fx.darkCanvas ? 'rgba(0, 0, 0, 0.72)' : 'rgba(20, 23, 28, 0.38)';
+        targetCtx.shadowBlur = blur;
+        targetCtx.shadowOffsetX = 0;
+        targetCtx.shadowOffsetY = Math.max(2, blur * 0.35);
+        drawFn();
+        targetCtx.restore();
+      }
+      if (hasGlow) {
+        targetCtx.save();
+        targetCtx.shadowColor = fx.fxGlowColor || '#8DA2B5';
+        targetCtx.shadowBlur = blur * 1.25;
+        targetCtx.shadowOffsetX = 0;
+        targetCtx.shadowOffsetY = 0;
+        drawFn();
+        targetCtx.restore();
+      }
+    }
+
+    function drawStyledCanvasText(targetCtx, text, x, y, fontSize, fx, resScale, extraSpacingPx = 0) {
+      const totalSpace = ((fx.textSpacing || 0) + extraSpacingPx) * resScale;
+      if ('letterSpacing' in targetCtx) {
+        targetCtx.letterSpacing = `${totalSpace.toFixed(1)}px`;
+      }
+      if (fx.textStroke) {
+        targetCtx.save();
+        targetCtx.lineJoin = 'round';
+        targetCtx.miterLimit = 2;
+        targetCtx.lineWidth = Math.max(2, fontSize * 0.09);
+        targetCtx.strokeStyle = fx.textStrokeColor || '#14171C';
+        targetCtx.strokeText(text, x, y);
+        targetCtx.restore();
+      }
+      targetCtx.fillText(text, x, y);
+      if ('letterSpacing' in targetCtx) {
+        targetCtx.letterSpacing = '0px';
+      }
+    }
+
+    const FONT_DROPDOWN_OPTIONS = Object.keys(FONT_FAMILIES).map((k) => ({
+      value: k,
+      label: FONT_FAMILIES[k].label,
+      fontCSS: FONT_FAMILIES[k].css,
+    }));
+
     const state = {
       style: 'bars',        // 'bars' | 'wave' | 'circle'
       ratio: '16:9',        // '16:9' | '9:16' | '1:1'
@@ -1262,7 +1942,8 @@
       fps: 30,              // 24 | 30 | 60 (capped at 60 FPS)
       videoBitrate: 8_000_000, // bps
       audioBitrate: 192_000,   // bps
-      darkCanvas: false,    // Controls foreground ink: false = dark ink (#2B303A), true = light ink (#F7F6F2)
+      darkCanvas: false,
+      showFrame: true,    // Controls foreground ink: false = dark ink (#2B303A), true = light ink (#F7F6F2)
       bgColor: '#F7F6F2',
       bgImage: null,        // HTMLImageElement when custom background uploaded
       bgBlur: 0,            // px (0 - 24)
@@ -1277,7 +1958,25 @@
       songTitle: 'Afternoon Clouds / 午後のくもり',
       artistName: 'Kumori / くもり',
       handle: '@KumoriMusicWork',
+      fontFamily: 'default',
+      textBold: false,
+      textItalic: false,
+      textStroke: false,
+      textStrokeColor: '#14171C',
+      textSpacing: 0,
+      fxGlow: false,
+      fxShadow: false,
+      fxPower: 18,
+      fxGlowColor: '#8DA2B5',
       customLogoImg: null,
+      introEnabled: true,
+      introDuration: 3.0,
+      outroEnabled: true,
+      outroDuration: 3.5,
+      introOutroBlur: 18,
+      introOutroLogoImg: null,
+      introOutroArtistText: '',
+      ioPreviewMode: 'auto', // 'auto' | 'intro' | 'outro'
       customColors: {
         title: null,      // null = ikut tema (primaryColor)
         artist: null,     // null = ikut tema (accentColor)
@@ -1333,6 +2032,8 @@
       customStageH: null,
 
       // Offline Render state
+      renderStartSec: 0,
+      renderEndSec: null,   // null = otomatis sampai akhir lagu
       isRendering: false,
       renderCancelled: false,
     };
@@ -1648,7 +2349,11 @@
         const w = canvas.width;
         const h = canvas.height;
         const fps = Math.min(60, Math.max(24, state.fps));
-        const duration = audioBuffer.duration;
+        const fullDuration = audioBuffer.duration;
+        const clipStart = Math.max(0, Math.min(fullDuration - 0.1, Number(state.renderStartSec) || 0));
+        const rawEnd = (state.renderEndSec !== null && !isNaN(state.renderEndSec)) ? Number(state.renderEndSec) : fullDuration;
+        const clipEnd = Math.max(clipStart + 0.1, Math.min(fullDuration, rawEnd));
+        const duration = clipEnd - clipStart;
         const totalFrames = Math.ceil(duration * fps);
         const sampleRate = audioBuffer.sampleRate;
         const numChannels = Math.min(2, audioBuffer.numberOfChannels);
@@ -1694,17 +2399,18 @@
           audioEncoder.configure(audioConfig);
 
           const chunkFrames = 4096;
-          const totalSamples = audioBuffer.length;
+          const startSampleIdx = Math.max(0, Math.floor(clipStart * sampleRate));
+          const endSampleIdx = Math.min(audioBuffer.length, Math.ceil(clipEnd * sampleRate));
           const ch0 = audioBuffer.getChannelData(0);
           const ch1 = numChannels > 1 ? audioBuffer.getChannelData(1) : ch0;
 
-          for (let offset = 0; offset < totalSamples; offset += chunkFrames) {
+          for (let offset = startSampleIdx; offset < endSampleIdx; offset += chunkFrames) {
             if (state.renderCancelled) {
               audioEncoder.close();
               videoEncoder.close();
               throw new Error('CANCELLED');
             }
-            const len = Math.min(chunkFrames, totalSamples - offset);
+            const len = Math.min(chunkFrames, endSampleIdx - offset);
             const planar = new Float32Array(len * numChannels);
             planar.set(ch0.subarray(offset, offset + len), 0);
             if (numChannels > 1) {
@@ -1715,7 +2421,7 @@
               sampleRate,
               numberOfFrames: len,
               numberOfChannels: numChannels,
-              timestamp: Math.round((offset / sampleRate) * 1_000_000),
+              timestamp: Math.round(((offset - startSampleIdx) / sampleRate) * 1_000_000),
               data: planar,
             });
             audioEncoder.encode(audioData);
@@ -1758,7 +2464,8 @@
           }
 
           const timeSec = frameIdx / fps;
-          const centerSample = Math.floor(timeSec * sampleRate);
+          const audioTimeSec = clipStart + timeSec;
+          const centerSample = Math.floor(audioTimeSec * sampleRate);
           const startSample = centerSample - (OFFLINE_FFT_SIZE >> 1);
 
           // Populate time domain & windowed FFT buffer
@@ -1788,7 +2495,7 @@
           const progress = Math.min(1, timeSec / duration);
 
           // Draw frame onto canvas (isExport = true hides interactive selection guides)
-          drawScene(freqData, timeData, progress, offlineDrift, sampleRate, true);
+          drawScene(freqData, timeData, progress, offlineDrift, sampleRate, true, timeSec, duration);
 
           // Encode VideoFrame
           const timestampUs = Math.round(timeSec * 1_000_000);
@@ -2128,7 +2835,157 @@
     }
 
     // Shared pure scene renderer for both Live Preview and Offline MP4 Export
-    function drawScene(freqData, timeData, progress, currentDrift, sampleRate, isExport = false) {
+        /* ========================================================================
+       4b. INTRO & OUTRO OVERLAY (BLURRED MAIN VIDEO + FLOATING LOGO & ARTIST)
+       ======================================================================== */
+    const ioBlurCanvas = document.createElement('canvas');
+    const ioBlurCtx = ioBlurCanvas.getContext('2d');
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function computeIntroOutroAlpha(timeSec, durationSec, isExport) {
+      // Live manual preview override (never used during MP4 export)
+      if (!isExport && state.ioPreviewMode === 'intro') {
+        return { alpha: 1, dimAlpha: 1, mode: 'intro' };
+      }
+      if (!isExport && state.ioPreviewMode === 'outro') {
+        return { alpha: 1, dimAlpha: 1, mode: 'outro' };
+      }
+
+      if (typeof timeSec !== 'number') return { alpha: 0, dimAlpha: 0, mode: null };
+
+      // Intro envelope at song start (smooth dim + blur fade in & fade out)
+      if (state.introEnabled && state.introDuration > 0 && timeSec < state.introDuration) {
+        const d = state.introDuration;
+        const fadeInEnd = Math.min(0.65, d * 0.28);
+        const fadeOutStart = Math.max(fadeInEnd, d - Math.min(1.1, d * 0.38));
+        let alpha = 1;
+        if (timeSec < fadeInEnd) {
+          alpha = easeInOutCubic(Math.max(0, timeSec / fadeInEnd));
+        } else if (timeSec > fadeOutStart) {
+          alpha = 1 - easeInOutCubic(Math.min(1, (timeSec - fadeOutStart) / Math.max(0.01, d - fadeOutStart)));
+        }
+        return { alpha, dimAlpha: alpha, mode: 'intro' };
+      }
+
+      // Outro envelope at song end (smooth dim + blur fade in & fade out)
+      if (state.outroEnabled && state.outroDuration > 0 && durationSec > 0 && timeSec > durationSec - state.outroDuration) {
+        const d = state.outroDuration;
+        const localT = timeSec - (durationSec - d);
+        const fadeInEnd = Math.min(1.1, d * 0.38);
+        const fadeOutStart = Math.max(fadeInEnd, d - Math.min(0.85, d * 0.28));
+        let alpha = 1;
+        if (localT < fadeInEnd) {
+          alpha = easeInOutCubic(Math.max(0, localT / fadeInEnd));
+        } else if (localT > fadeOutStart) {
+          alpha = 1 - easeInOutCubic(Math.min(1, (localT - fadeOutStart) / Math.max(0.01, d - fadeOutStart)));
+        }
+        return { alpha, dimAlpha: alpha, mode: 'outro' };
+      }
+
+      return { alpha: 0, dimAlpha: 0, mode: null };
+    }
+
+    function drawIntroOutroOverlay(w, h, resScale, currentDrift, alpha, mode, dimAlpha = alpha) {
+      if (alpha <= 0.005) return;
+
+      // Capture current main frame onto offscreen canvas for clean blurred backdrop
+      if (ioBlurCanvas.width !== w || ioBlurCanvas.height !== h) {
+        ioBlurCanvas.width = w;
+        ioBlurCanvas.height = h;
+      }
+      ioBlurCtx.clearRect(0, 0, w, h);
+      ioBlurCtx.drawImage(canvas, 0, 0);
+
+      const blurPx = Math.max(2, state.introOutroBlur * resScale * alpha);
+      const pad = blurPx * 2;
+
+      ctx.save();
+      // 1. Draw blurred main video frame with smooth fade-in / fade-out
+      ctx.globalAlpha = alpha;
+      ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      ctx.drawImage(ioBlurCanvas, -pad, -pad, w + pad * 2, h + pad * 2);
+      ctx.filter = 'none';
+
+      // 2. Smooth dim overlay (explicit fade-in & fade-out, no double alpha multiplication)
+      ctx.globalAlpha = 1;
+      const baseDim = state.darkCanvas ? 0.56 : 0.58;
+      ctx.fillStyle = state.darkCanvas
+        ? `rgba(10, 12, 16, ${(baseDim * dimAlpha).toFixed(3)})`
+        : `rgba(247, 246, 242, ${(baseDim * dimAlpha).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Logo & artist text follow smooth alpha
+      ctx.globalAlpha = alpha;
+
+      // Floating motion (gentle bob + subtle tilt + breathing scale)
+      const floatY = Math.sin(currentDrift * 2.1) * 14 * resScale;
+      const swayAngle = Math.sin(currentDrift * 1.25) * 0.025;
+      const breath = 1 + Math.sin(currentDrift * 1.7) * 0.025;
+      const popScale = (0.90 + 0.10 * alpha) * breath;
+
+      const primaryColor = state.customColors.logo || (state.darkCanvas ? '#F7F6F2' : '#242933');
+      const accentColor = state.darkCanvas ? '#B0C4D8' : '#7F95AA';
+      const artistColor = state.customColors.artist || (state.darkCanvas ? '#E8ECF2' : '#242933');
+
+      const centerX = w * 0.5;
+      const logoY = h * 0.44 + floatY;
+      const logoImg = state.introOutroLogoImg || state.customLogoImg;
+
+      ctx.save();
+      ctx.translate(centerX, logoY);
+      ctx.rotate(swayAngle);
+      ctx.scale(popScale, popScale);
+      // Soft atmospheric shadow under floating logo
+      ctx.shadowColor = state.darkCanvas ? 'rgba(0,0,0,0.45)' : 'rgba(43,48,58,0.16)';
+      ctx.shadowBlur = 24 * resScale;
+      ctx.shadowOffsetY = 10 * resScale;
+
+      if (logoImg) {
+        const target = Math.min(w, h) * 0.24;
+        const aspect = logoImg.width / Math.max(1, logoImg.height);
+        const lw = aspect >= 1 ? target : target * aspect;
+        const lh = aspect >= 1 ? target / aspect : target;
+        ctx.drawImage(logoImg, -lw / 2, -lh / 2, lw, lh);
+      } else {
+        const vScale = resScale * 3.8;
+        drawVectorCloudLogo(0, 0, vScale, primaryColor, accentColor);
+      }
+      ctx.restore();
+
+      // Subtle hairline divider + artist name text floating slightly in sync
+      const textY = h * 0.61 + floatY * 0.45;
+      const artistText = (state.introOutroArtistText || '').trim() || state.artistName || 'Kumori / くもり';
+
+      ctx.save();
+      ctx.strokeStyle = accentColor;
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.lineWidth = Math.max(1.5, 2 * resScale);
+      ctx.lineCap = 'round';
+      const ruleW = 46 * resScale * (0.7 + 0.3 * alpha);
+      ctx.beginPath();
+      ctx.moveTo(centerX - ruleW / 2, textY - 34 * resScale);
+      ctx.lineTo(centerX + ruleW / 2, textY - 34 * resScale);
+      ctx.stroke();
+      ctx.restore();
+
+      const fontSize = Math.round(Math.min(w, h) * 0.042);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = buildCanvasFont(600, fontSize, state.fontFamily, state.textBold, state.textItalic);
+      ctx.fillStyle = artistColor;
+      withAssetFX(ctx, state, resScale, () => {
+        drawStyledCanvasText(ctx, artistText, centerX, textY, fontSize, state, resScale);
+      });
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawScene(freqData, timeData, progress, currentDrift, sampleRate, isExport = false, timeSec = null, durationSec = 0) {
       const primaryColor = state.darkCanvas ? '#F7F6F2' : '#242933';
       const accentColor  = state.darkCanvas ? '#B0C4D8' : '#7F95AA';
       const mistColor    = state.darkCanvas ? 'rgba(247, 246, 242, 0.20)' : '#DDE3E8';
@@ -2140,7 +2997,7 @@
 
       // 1. Background (Solid or Custom Image) + Subtle Editorial Frame
       drawBackground(w, h);
-      drawEditorialFrame(w, h, mistColor, accentColor, resScale);
+      if (state.showFrame) drawEditorialFrame(w, h, mistColor, accentColor, resScale);
 
       // 2. Visual interpolation factor driven by Smoothing slider
       const lerpFactor = Math.max(0.04, 1 - state.smoothing * 0.92);
@@ -2154,7 +3011,7 @@
       driftTime = currentDrift;
 
       // 3. Subtle Japanese cloud-line motifs near edges
-      drawJapaneseCloudMotifs(w, h, accentColor, mistColor, smoothBass, resScale);
+      withAssetFX(ctx, state, resScale, () => drawJapaneseCloudMotifs(w, h, accentColor, mistColor, smoothBass, resScale));
 
       // 4. Layout positions from movable/resizable state
       const isVertical = state.ratio === '9:16';
@@ -2187,6 +3044,7 @@
         const baseRadius = minDim * (isVertical ? 0.16 : 0.18) * vScale;
         const maxBarLen = minDim * 0.11 * vScale;
         const barsCount = 64;
+        withAssetFX(ctx, state, resScale, () => {
         ctx.save();
         ctx.translate(visCX, visCY);
 
@@ -2217,6 +3075,7 @@
           ctx.stroke();
         }
         ctx.restore();
+        });
 
         const boxR = baseRadius + maxBarLen * 0.65;
         elementBoxes.visualizer = { x: visCX - boxR, y: visCY - boxR, w: boxR * 2, h: boxR * 2 };
@@ -2227,6 +3086,7 @@
         const barW = Math.max(2, step * 0.32 * thickMul);
         const maxBarH = minDim * 0.145 * vScale;
 
+        withAssetFX(ctx, state, resScale, () => {
         ctx.save();
         // Subtle center baseline so quiet passages remain crisp & intentional
         ctx.beginPath();
@@ -2259,6 +3119,7 @@
           ctx.stroke();
         }
         ctx.restore();
+        });
 
         const boxH = Math.max(64 * resScale, maxBarH * 1.15);
         elementBoxes.visualizer = { x: visCX - totalVisW / 2, y: visCY - boxH / 2, w: totalVisW, h: boxH };
@@ -2291,8 +3152,10 @@
           ctx.stroke();
         };
 
-        drawWaveLayer(visAccent, 2.6, 1.4, 0.72);
-        drawWaveLayer(visPrimary, 3.4, 0, 1.0);
+        withAssetFX(ctx, state, resScale, () => {
+          drawWaveLayer(visAccent, 2.6, 1.4, 0.72);
+          drawWaveLayer(visPrimary, 3.4, 0, 1.0);
+        });
 
         const boxH = Math.max(70 * resScale, amp * 1.7);
         elementBoxes.visualizer = { x: visCX - waveW / 2, y: visCY - boxH / 2, w: waveW, h: boxH };
@@ -2312,10 +3175,14 @@
           const aspect = state.customLogoImg.width / state.customLogoImg.height;
           logoBoxW = aspect >= 1 ? targetSize : targetSize * aspect;
           logoBoxH = aspect >= 1 ? targetSize / aspect : targetSize;
-          ctx.drawImage(state.customLogoImg, logoCX - logoBoxW / 2, logoCY - logoBoxH / 2, logoBoxW, logoBoxH);
+          withAssetFX(ctx, state, resScale, () => {
+            ctx.drawImage(state.customLogoImg, logoCX - logoBoxW / 2, logoCY - logoBoxH / 2, logoBoxW, logoBoxH);
+          });
         } else {
           const logoPrimary = state.customColors.logo || primaryColor;
-          drawVectorCloudLogo(logoCX, logoCY, logoScale, logoPrimary, accentColor);
+          withAssetFX(ctx, state, resScale, () => {
+            drawVectorCloudLogo(logoCX, logoCY, logoScale, logoPrimary, accentColor);
+          });
         }
         elementBoxes.logo = { x: logoCX - logoBoxW / 2, y: logoCY - logoBoxH / 2, w: logoBoxW, h: logoBoxH };
       }
@@ -2332,11 +3199,14 @@
         const artistFontSize = Math.round(minDim * 0.022 * titlePos.scale);
         const artistOffsetY = (isVertical ? 60 : 54) * resScale * titlePos.scale;
 
-        ctx.font = `600 ${titleFontSize}px "Noto Sans JP", "Inter", sans-serif`;
+        ctx.font = buildCanvasFont(600, titleFontSize, state.fontFamily, state.textBold, state.textItalic);
         ctx.fillStyle = state.customColors.title || primaryColor;
         const titleText = state.songTitle || 'Untitled';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${((state.textSpacing || 0) * resScale).toFixed(1)}px`;
         const titleW = ctx.measureText(titleText).width;
-        ctx.fillText(titleText, titleCX, titleCY - artistOffsetY * 0.42);
+        withAssetFX(ctx, state, resScale, () => {
+          drawStyledCanvasText(ctx, titleText, titleCX, titleCY - artistOffsetY * 0.42, titleFontSize, state, resScale);
+        });
 
         // Minimalist editorial hairline rule between Title and Artist
         const divW = 34 * resScale * titlePos.scale;
@@ -2352,11 +3222,14 @@
         ctx.stroke();
         ctx.restore();
 
-        ctx.font = `400 ${artistFontSize}px "Noto Sans JP", "Inter", sans-serif`;
+        ctx.font = buildCanvasFont(400, artistFontSize, state.fontFamily, state.textBold, state.textItalic);
         ctx.fillStyle = state.customColors.artist || accentColor;
         const artistText = state.artistName || 'Kumori / くもり';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${((state.textSpacing || 0) * resScale).toFixed(1)}px`;
         const artistW = ctx.measureText(artistText).width;
-        ctx.fillText(artistText, titleCX, titleCY + artistOffsetY * 0.68);
+        withAssetFX(ctx, state, resScale, () => {
+          drawStyledCanvasText(ctx, artistText, titleCX, titleCY + artistOffsetY * 0.68, artistFontSize, state, resScale);
+        });
         ctx.restore();
 
         const tBoxW = Math.max(titleW, artistW, 160 * resScale) + 32 * resScale;
@@ -2374,29 +3247,30 @@
         const startX = progCX - progW / 2;
         const tipX = startX + progW * Math.min(1, Math.max(0, progress));
 
-        ctx.beginPath();
-        ctx.moveTo(startX, progCY);
-        ctx.lineTo(progCX + progW / 2, progCY);
-        ctx.strokeStyle = mistColor;
-        ctx.lineWidth = lineW;
-        ctx.lineCap = 'round';
-        ctx.stroke();
-
-        if (progress > 0) {
+        const dotR = Math.max(3, 4.5 * resScale * Math.min(1.6, progPos.scale));
+        withAssetFX(ctx, state, resScale, () => {
           ctx.beginPath();
           ctx.moveTo(startX, progCY);
-          ctx.lineTo(tipX, progCY);
-          ctx.strokeStyle = progColor;
+          ctx.lineTo(progCX + progW / 2, progCY);
+          ctx.strokeStyle = mistColor;
           ctx.lineWidth = lineW;
+          ctx.lineCap = 'round';
           ctx.stroke();
-        }
 
-        // Crisp minimal playhead indicator dot
-        const dotR = Math.max(3, 4.5 * resScale * Math.min(1.6, progPos.scale));
-        ctx.beginPath();
-        ctx.arc(tipX, progCY, dotR, 0, Math.PI * 2);
-        ctx.fillStyle = progColor;
-        ctx.fill();
+          if (progress > 0) {
+            ctx.beginPath();
+            ctx.moveTo(startX, progCY);
+            ctx.lineTo(tipX, progCY);
+            ctx.strokeStyle = progColor;
+            ctx.lineWidth = lineW;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(tipX, progCY, dotR, 0, Math.PI * 2);
+          ctx.fillStyle = progColor;
+          ctx.fill();
+        });
 
         const pBoxH = Math.max(24 * resScale, dotR * 2 + 16 * resScale);
         elementBoxes.progress = { x: startX, y: progCY - pBoxH / 2, w: progW, h: pBoxH };
@@ -2410,17 +3284,25 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const tagFontSize = Math.round(minDim * 0.0185 * tagPos.scale);
-        ctx.font = `500 ${tagFontSize}px "Inter", "Noto Sans JP", sans-serif`;
-        if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(2 * resScale)}px`;
+        ctx.font = buildCanvasFont(500, tagFontSize, state.fontFamily, state.textBold, state.textItalic);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(((state.textSpacing || 0) + 2) * resScale).toFixed(1)}px`;
         ctx.fillStyle = state.customColors.tag || accentColor;
         const tagText = state.handle;
         const tagW = ctx.measureText(tagText).width;
-        ctx.fillText(tagText, tagCX, tagCY);
+        withAssetFX(ctx, state, resScale, () => {
+          drawStyledCanvasText(ctx, tagText, tagCX, tagCY, tagFontSize, state, resScale, 2);
+        });
         ctx.restore();
 
         const tagBoxW = Math.max(tagW, 90 * resScale) + 28 * resScale;
         const tagBoxH = tagFontSize + 18 * resScale;
         elementBoxes.tag = { x: tagCX - tagBoxW / 2, y: tagCY - tagBoxH / 2, w: tagBoxW, h: tagBoxH };
+      }
+
+      // 8c. Intro & Outro Overlay (Blurred Main Video + Floating Logo & Artist)
+      const ioEnv = computeIntroOutroAlpha(timeSec, durationSec, isExport);
+      if (ioEnv.alpha > 0.005) {
+        drawIntroOutroOverlay(w, h, resScale, currentDrift, ioEnv.alpha, ioEnv.mode, ioEnv.dimAlpha);
       }
 
       // 9. Interactive Selection Box, Resize Handle & Center Snap Guide (Preview Only)
@@ -2504,7 +3386,7 @@
           progress = htmlAudio.currentTime / htmlAudio.duration;
         }
 
-        drawScene(freqData, timeData, progress, driftTime, audioCtx ? audioCtx.sampleRate : 44100);
+        drawScene(freqData, timeData, progress, driftTime, audioCtx ? audioCtx.sampleRate : 44100, false, state.hasAudio ? htmlAudio.currentTime : null, state.hasAudio && htmlAudio.duration ? htmlAudio.duration : 0);
       }
 
       requestAnimationFrame(renderFrame);
@@ -2916,6 +3798,35 @@
       const nextVis = !anyVisible;
       keys.forEach(k => { state.visible[k] = nextVis; });
       if (!nextVis && keys.includes(state.selectedEl)) state.selectedEl = null;
+      // Sync Intro & Outro visual settings if present in preset
+      if (typeof data.introEnabled === 'boolean') {
+        state.introEnabled = data.introEnabled;
+        document.getElementById('introToggleBtn').classList.toggle('active', state.introEnabled);
+      }
+      if (typeof data.introDuration === 'number') {
+        state.introDuration = data.introDuration;
+        document.getElementById('introDurSlider').value = data.introDuration;
+        document.getElementById('introDurVal').textContent = `${data.introDuration.toFixed(1)}s`;
+      }
+      if (typeof data.outroEnabled === 'boolean') {
+        state.outroEnabled = data.outroEnabled;
+        document.getElementById('outroToggleBtn').classList.toggle('active', state.outroEnabled);
+      }
+      if (typeof data.outroDuration === 'number') {
+        state.outroDuration = data.outroDuration;
+        document.getElementById('outroDurSlider').value = data.outroDuration;
+        document.getElementById('outroDurVal').textContent = `${data.outroDuration.toFixed(1)}s`;
+      }
+      if (typeof data.introOutroBlur === 'number') {
+        state.introOutroBlur = data.introOutroBlur;
+        document.getElementById('ioBlurSlider').value = data.introOutroBlur;
+        document.getElementById('ioBlurVal').textContent = `${data.introOutroBlur} px`;
+      }
+      if (typeof data.introOutroArtistText === 'string') {
+        state.introOutroArtistText = data.introOutroArtistText;
+        document.getElementById('ioArtistInput').value = data.introOutroArtistText;
+      }
+
       syncElementControlUI(state.activeControlEl);
     });
 
@@ -2969,6 +3880,10 @@
       ['colorMotif1', 'colorMotif2', 'colorMotif3', 'colorMotif4'].forEach((id) => {
         document.getElementById(id).value = '#8DA2B5';
       });
+      state.textStrokeColor = '#14171C';
+      state.fxGlowColor = '#8DA2B5';
+      document.getElementById('visStrokeColor').value = '#14171C';
+      document.getElementById('visGlowColor').value = '#8DA2B5';
       updateStatus('Warna teks & elemen kembali ke tema otomatis', '#8DA2B5');
     });
 
@@ -3259,6 +4174,14 @@
       syncForegroundBtn();
     });
 
+    const visFrameToggle = document.getElementById('visFrameToggle');
+    if (visFrameToggle) {
+      visFrameToggle.addEventListener('click', () => {
+        state.showFrame = !state.showFrame;
+        visFrameToggle.classList.toggle('active', state.showFrame);
+      });
+    }
+
     // Background Color Swatches & Custom Color Picker
     const bgColorPicker = document.getElementById('bgColorPicker');
     document.querySelectorAll('.bg-swatch').forEach(btn => {
@@ -3348,8 +4271,9 @@
           btn.setAttribute('role', 'option');
           btn.setAttribute('aria-selected', String(isActive));
           btn.className = `preset-menu-item w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#2B303A] flex items-center justify-between gap-2 cursor-pointer${isActive ? ' active' : ''}`;
+          const fontStyleAttr = opt.fontCSS ? ` style="font-family: ${opt.fontCSS.replace(/"/g, '&quot;')};"` : '';
           btn.innerHTML = `
-            <span class="truncate">${opt.label}</span>
+            <span class="truncate"${fontStyleAttr}>${opt.label}</span>
             ${isActive ? '<svg class="w-3.5 h-3.5 text-[#2B303A] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
           `;
           btn.addEventListener('click', () => {
@@ -3421,6 +4345,52 @@
         { value: 320000, label: '320 kbps (Studio)' },
       ],
       onSelect: (val) => { state.audioBitrate = Number(val); },
+    });
+
+    const visFontDropdown = createCustomDropdown({
+      wrapId: 'visFontWrap',
+      triggerId: 'visFontTriggerBtn',
+      labelId: 'visFontTriggerLabel',
+      chevronId: 'visFontChevron',
+      panelId: 'visFontMenuPanel',
+      initialValue: state.fontFamily,
+      options: FONT_DROPDOWN_OPTIONS,
+      onSelect: (val) => {
+        state.fontFamily = val;
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load(`600 32px ${getCanvasFontCSS(val)}`).catch(() => {});
+        }
+      },
+    });
+
+    function syncVisTextFxUI() {
+      document.getElementById('visBoldBtn').classList.toggle('active', state.textBold);
+      document.getElementById('visItalicBtn').classList.toggle('active', state.textItalic);
+      document.getElementById('visStrokeBtn').classList.toggle('active', state.textStroke);
+      document.getElementById('visGlowBtn').classList.toggle('active', state.fxGlow);
+      document.getElementById('visShadowBtn').classList.toggle('active', state.fxShadow);
+      document.getElementById('visStrokeColor').value = state.textStrokeColor;
+      document.getElementById('visGlowColor').value = state.fxGlowColor;
+      document.getElementById('visSpacingSlider').value = state.textSpacing;
+      document.getElementById('visSpacingVal').textContent = `${state.textSpacing} px`;
+      document.getElementById('visFxPowerSlider').value = state.fxPower;
+      document.getElementById('visFxPowerVal').textContent = `${state.fxPower} px`;
+    }
+
+    document.getElementById('visBoldBtn').addEventListener('click', () => { state.textBold = !state.textBold; syncVisTextFxUI(); });
+    document.getElementById('visItalicBtn').addEventListener('click', () => { state.textItalic = !state.textItalic; syncVisTextFxUI(); });
+    document.getElementById('visStrokeBtn').addEventListener('click', () => { state.textStroke = !state.textStroke; syncVisTextFxUI(); });
+    document.getElementById('visGlowBtn').addEventListener('click', () => { state.fxGlow = !state.fxGlow; syncVisTextFxUI(); });
+    document.getElementById('visShadowBtn').addEventListener('click', () => { state.fxShadow = !state.fxShadow; syncVisTextFxUI(); });
+    document.getElementById('visStrokeColor').addEventListener('input', (e) => { state.textStrokeColor = e.target.value; });
+    document.getElementById('visGlowColor').addEventListener('input', (e) => { state.fxGlowColor = e.target.value; });
+    document.getElementById('visSpacingSlider').addEventListener('input', (e) => {
+      state.textSpacing = parseFloat(e.target.value);
+      document.getElementById('visSpacingVal').textContent = `${state.textSpacing} px`;
+    });
+    document.getElementById('visFxPowerSlider').addEventListener('input', (e) => {
+      state.fxPower = parseInt(e.target.value, 10);
+      document.getElementById('visFxPowerVal').textContent = `${state.fxPower} px`;
     });
 
     // Resolution Switcher (720p HD / 1080p FHD / 4K UHD)
@@ -3856,6 +4826,7 @@
         videoBitrate: state.videoBitrate,
         audioBitrate: state.audioBitrate,
         darkCanvas: state.darkCanvas,
+        showFrame: state.showFrame,
         bgColor: state.bgColor,
         bgBlur: state.bgBlur,
         bgDim: state.bgDim,
@@ -3869,9 +4840,25 @@
         songTitle: state.songTitle,
         artistName: state.artistName,
         handle: state.handle,
+        fontFamily: state.fontFamily,
+        textBold: state.textBold,
+        textItalic: state.textItalic,
+        textStroke: state.textStroke,
+        textStrokeColor: state.textStrokeColor,
+        textSpacing: state.textSpacing,
+        fxGlow: state.fxGlow,
+        fxShadow: state.fxShadow,
+        fxPower: state.fxPower,
+        fxGlowColor: state.fxGlowColor,
         customColors: { ...state.customColors },
         layout: JSON.parse(JSON.stringify(state.layout)),
         visible: { ...state.visible },
+        introEnabled: state.introEnabled,
+        introDuration: state.introDuration,
+        outroEnabled: state.outroEnabled,
+        outroDuration: state.outroDuration,
+        introOutroBlur: state.introOutroBlur,
+        introOutroArtistText: state.introOutroArtistText,
       };
     }
 
@@ -3888,6 +4875,7 @@
 
       // Canvas & Background
       if (typeof data.darkCanvas === 'boolean') state.darkCanvas = data.darkCanvas;
+      if (typeof data.showFrame === 'boolean') { state.showFrame = data.showFrame; const vf = document.getElementById('visFrameToggle'); if (vf) vf.classList.toggle('active', state.showFrame); }
       if (data.bgColor) state.bgColor = data.bgColor;
       if (typeof data.bgBlur === 'number') state.bgBlur = data.bgBlur;
       if (typeof data.bgDim === 'number') state.bgDim = data.bgDim;
@@ -3900,6 +4888,17 @@
       if (typeof data.songTitle === 'string') state.songTitle = data.songTitle;
       if (typeof data.artistName === 'string') state.artistName = data.artistName;
       if (typeof data.handle === 'string') state.handle = data.handle;
+      if (typeof data.fontFamily === 'string' && FONT_FAMILIES[data.fontFamily]) { state.fontFamily = data.fontFamily; visFontDropdown.setValue(state.fontFamily); }
+      if (typeof data.textBold === 'boolean') state.textBold = data.textBold;
+      if (typeof data.textItalic === 'boolean') state.textItalic = data.textItalic;
+      if (typeof data.textStroke === 'boolean') state.textStroke = data.textStroke;
+      if (typeof data.textStrokeColor === 'string') state.textStrokeColor = data.textStrokeColor;
+      if (typeof data.textSpacing === 'number') state.textSpacing = data.textSpacing;
+      if (typeof data.fxGlow === 'boolean') state.fxGlow = data.fxGlow;
+      if (typeof data.fxShadow === 'boolean') state.fxShadow = data.fxShadow;
+      if (typeof data.fxPower === 'number') state.fxPower = data.fxPower;
+      if (typeof data.fxGlowColor === 'string') state.fxGlowColor = data.fxGlowColor;
+      syncVisTextFxUI();
 
       // Colors, Layout & Visibility
       if (data.customColors && typeof data.customColors === 'object') {
@@ -4335,7 +5334,10 @@
         drop_audio_title: 'Klik atau tarik file audio ke sini',
         btn_upload_logo: 'Unggah Logo PNG (Opsional)',
         btn_reset: 'Reset',
-        card2_title: '2. Gaya, Background & Teks',
+        card_bg_title: '2. Background & Tema',
+        card_text_title: '3. Teks, Font & Efek',
+        card_layout_title: '4. Gaya Visualizer & Tata Letak',
+        card_colors_title: '5. Warna Teks & Elemen',
         ink_dark: 'Teks & Ikon: Gelap',
         ink_light: 'Teks & Ikon: Terang',
         bg_canvas: 'Background Kanvas',
@@ -4383,7 +5385,7 @@
         color_wave: 'Wave',
         color_bar: 'Bar',
         color_logo: 'Logo',
-        card3_title: '3. Frekuensi & Smoothing',
+        card3_title: '7. Frekuensi & Smoothing',
         freq_vocal: 'Vokal & Mid (250–4k)',
         label_min_freq: 'Min Frekuensi',
         label_max_freq: 'Max Frekuensi',
@@ -4394,7 +5396,7 @@
         smooth_sharp: 'Tajam',
         smooth_calm: 'Tenang / Halus',
         label_sensitivity: 'Sensitivitas (Gain)',
-        card4_title: '4. Render & Export MP4',
+        card4_title: '8. Render & Export MP4',
         label_format_res: 'Format & Resolusi',
         label_fps: 'Frame Rate (Mentok 60 FPS)',
         label_video_br: 'Bitrate Video',
@@ -4411,6 +5413,51 @@
         abr_256: '256 kbps (Tinggi)',
         abr_320: '320 kbps (Studio)',
         status_lang_changed: 'Bahasa diubah ke Indonesia',
+        io_card_title: '6. Intro & Outro',
+        io_prev_auto: 'Auto',
+        io_prev_intro: 'Intro',
+        io_prev_outro: 'Outro',
+        io_intro_lbl: 'Intro',
+        io_outro_lbl: 'Outro',
+        io_blur_lbl: 'Blur Video Utama',
+        io_upload_logo: 'Logo Intro/Outro (Opsional)',
+        io_artist_lbl: 'Teks Nama Artis (Intro/Outro)',
+        io_artist_placeholder: 'Kosongkan untuk ikut nama artis utama...',
+        io_status_logo_ok: 'Logo Intro/Outro kustom diterapkan',
+        io_status_logo_reset: 'Logo Intro/Outro kembali ke logo utama',
+        label_render_range: 'Rentang Render',
+        label_render_start: 'Mulai (MM:SS)',
+        label_render_end: 'Selesai (MM:SS)',
+        render_end_placeholder: 'Akhir',
+        render_range_full: 'Full',
+        btn_set_now: 'Set',
+        tab_visualizer: 'Visualizer Studio',
+        tab_cover: 'Cover Art Studio',
+        cover_hint: 'Klik & geser elemen di kanvas • Tarik titik sudut untuk resize',
+        cover_card1: '1. Format & Background',
+        cover_ratio_thumb: '16:9 Thumbnail',
+        cover_ratio_album: '1:1 Album',
+        cover_ratio_vert: '9:16 Vertikal',
+        cover_toggle_frame: 'Bingkai Editorial',
+        cover_toggle_vignette: 'Vignette Halus',
+        cover_card2: '2. Logo, Teks & Efek',
+        cover_card_layout: '3. Tata Letak & Ukuran',
+        cover_label_badge: 'Badge / Tag',
+        cover_pill_motif: 'Hiasan',
+        cover_card3: '4. Warna & Export',
+        cover_color_frame: 'Bingkai & Hiasan',
+        cover_export_png: 'Export PNG',
+        cover_export_jpg: 'Export JPG',
+        cover_exported: 'Cover art berhasil diunduh',
+        cover_custom_res: 'Resolusi / Kualitas',
+        cover_mock_title: 'Preview Platform',
+        label_font: 'Font Teks',
+        label_text_fx: 'Gaya Teks & Efek Aset',
+        fx_stroke: 'Stroke',
+        fx_glow: 'Glow',
+        fx_shadow: 'Shadow',
+        label_spacing: 'Spasi Teks',
+        label_fx_power: 'Intensitas FX',
       },
       en: {
         status_ready: 'Ready — upload an audio file',
@@ -4435,7 +5482,10 @@
         drop_audio_title: 'Click or drop an audio file here',
         btn_upload_logo: 'Upload PNG Logo (Optional)',
         btn_reset: 'Reset',
-        card2_title: '2. Style, Background & Text',
+        card_bg_title: '2. Background & Theme',
+        card_text_title: '3. Text, Font & FX',
+        card_layout_title: '4. Visualizer Style & Layout',
+        card_colors_title: '5. Text & Element Colors',
         ink_dark: 'Text & Icons: Dark',
         ink_light: 'Text & Icons: Light',
         bg_canvas: 'Canvas Background',
@@ -4483,7 +5533,7 @@
         color_wave: 'Wave',
         color_bar: 'Bar',
         color_logo: 'Logo',
-        card3_title: '3. Frequency & Smoothing',
+        card3_title: '7. Frequency & Smoothing',
         freq_vocal: 'Vocal & Mid (250–4k)',
         label_min_freq: 'Min Frequency',
         label_max_freq: 'Max Frequency',
@@ -4494,7 +5544,7 @@
         smooth_sharp: 'Sharp',
         smooth_calm: 'Smooth / Calm',
         label_sensitivity: 'Sensitivity (Gain)',
-        card4_title: '4. Render & Export MP4',
+        card4_title: '8. Render & Export MP4',
         label_format_res: 'Format & Resolution',
         label_fps: 'Frame Rate (Max 60 FPS)',
         label_video_br: 'Video Bitrate',
@@ -4511,6 +5561,51 @@
         abr_256: '256 kbps (High)',
         abr_320: '320 kbps (Studio)',
         status_lang_changed: 'Language switched to English',
+        io_card_title: '6. Intro & Outro',
+        io_prev_auto: 'Auto',
+        io_prev_intro: 'Intro',
+        io_prev_outro: 'Outro',
+        io_intro_lbl: 'Intro',
+        io_outro_lbl: 'Outro',
+        io_blur_lbl: 'Main Video Blur',
+        io_upload_logo: 'Intro/Outro Logo (Optional)',
+        io_artist_lbl: 'Artist Name Text (Intro/Outro)',
+        io_artist_placeholder: 'Leave blank to use main artist name...',
+        io_status_logo_ok: 'Custom Intro/Outro logo applied',
+        io_status_logo_reset: 'Intro/Outro logo reset to main logo',
+        label_render_range: 'Render Range',
+        label_render_start: 'Start (MM:SS)',
+        label_render_end: 'Finish (MM:SS)',
+        render_end_placeholder: 'End',
+        render_range_full: 'Full',
+        btn_set_now: 'Set',
+        tab_visualizer: 'Visualizer Studio',
+        tab_cover: 'Cover Art Studio',
+        cover_hint: 'Click & drag elements on canvas • Drag corner dot to resize',
+        cover_card1: '1. Format & Background',
+        cover_ratio_thumb: '16:9 Thumbnail',
+        cover_ratio_album: '1:1 Album',
+        cover_ratio_vert: '9:16 Vertical',
+        cover_toggle_frame: 'Editorial Frame',
+        cover_toggle_vignette: 'Subtle Vignette',
+        cover_card2: '2. Logo, Text & FX',
+        cover_card_layout: '3. Layout & Scale',
+        cover_label_badge: 'Badge / Tag',
+        cover_pill_motif: 'Motif',
+        cover_card3: '4. Colors & Export',
+        cover_color_frame: 'Frame & Motif',
+        cover_export_png: 'Export PNG',
+        cover_export_jpg: 'Export JPG',
+        cover_exported: 'Cover art downloaded',
+        cover_custom_res: 'Resolution / Quality',
+        cover_mock_title: 'Platform Preview',
+        label_font: 'Text Font',
+        label_text_fx: 'Text Style & Asset FX',
+        fx_stroke: 'Stroke',
+        fx_glow: 'Glow',
+        fx_shadow: 'Shadow',
+        label_spacing: 'Letter Spacing',
+        label_fx_power: 'FX Intensity',
       },
       jp: {
         status_ready: '準備完了 — 音声ファイルをアップロード',
@@ -4535,7 +5630,10 @@
         drop_audio_title: 'クリックまたは音声ファイルをドロップ',
         btn_upload_logo: 'PNGロゴをアップロード (任意)',
         btn_reset: 'リセット',
-        card2_title: '2. スタイル・背景・テキスト',
+        card_bg_title: '2. 背景 & テーマ',
+        card_text_title: '3. テキスト・フォント・効果',
+        card_layout_title: '4. スタイル & レイアウト',
+        card_colors_title: '5. テキスト & 要素カラー',
         ink_dark: '文字・アイコン: ダーク',
         ink_light: '文字・アイコン: ライト',
         bg_canvas: 'キャンバス背景',
@@ -4583,7 +5681,7 @@
         color_wave: '波形',
         color_bar: 'バー',
         color_logo: 'ロゴ',
-        card3_title: '3. 周波数 & スムージング',
+        card3_title: '7. 周波数 & スムージング',
         freq_vocal: 'ボーカル & 中域 (250–4k)',
         label_min_freq: '最小周波数',
         label_max_freq: '最大周波数',
@@ -4594,7 +5692,7 @@
         smooth_sharp: 'シャープ',
         smooth_calm: '滑らか',
         label_sensitivity: '感度 (ゲイン)',
-        card4_title: '4. MP4レンダリング & 書き出し',
+        card4_title: '8. MP4レンダリング & 書き出し',
         label_format_res: 'フォーマット & 解像度',
         label_fps: 'フレームレート (最大60 FPS)',
         label_video_br: '映像ビットレート',
@@ -4611,6 +5709,51 @@
         abr_256: '256 kbps (高音質)',
         abr_320: '320 kbps (スタジオ)',
         status_lang_changed: '言語を日本語に切り替えました',
+        io_card_title: '6. イントロ & アウトロ',
+        io_prev_auto: '自動',
+        io_prev_intro: 'イントロ',
+        io_prev_outro: 'アウトロ',
+        io_intro_lbl: 'イントロ',
+        io_outro_lbl: 'アウトロ',
+        io_blur_lbl: '背景動画ブラー',
+        io_upload_logo: '専用ロゴ画像 (任意)',
+        io_artist_lbl: 'アーティスト名テキスト (任意)',
+        io_artist_placeholder: '空欄の場合はメインのアーティスト名を使用...',
+        io_status_logo_ok: 'イントロ/アウトロ用ロゴを適用しました',
+        io_status_logo_reset: 'イントロ/アウトロ用ロゴをリセットしました',
+        label_render_range: 'レンダリング範囲',
+        label_render_start: '開始 (MM:SS)',
+        label_render_end: '終了 (MM:SS)',
+        render_end_placeholder: '最後',
+        render_range_full: '全編',
+        btn_set_now: '現在位置',
+        tab_visualizer: 'Visualizer Studio',
+        tab_cover: 'Cover Art Studio',
+        cover_hint: '要素をドラッグして移動 • 右下の丸をドラッグでリサイズ',
+        cover_card1: '1. フォーマット & 背景',
+        cover_ratio_thumb: '16:9 サムネ',
+        cover_ratio_album: '1:1 アルバム',
+        cover_ratio_vert: '9:16 縦長',
+        cover_toggle_frame: 'エディトリアル枠',
+        cover_toggle_vignette: 'ビネット効果',
+        cover_card2: '2. ロゴ・テキスト・効果',
+        cover_card_layout: '3. レイアウト & サイズ',
+        cover_label_badge: 'バッジ / タグ',
+        cover_pill_motif: '装飾',
+        cover_card3: '4. カラー & 書き出し',
+        cover_color_frame: '枠 & 装飾',
+        cover_export_png: 'PNG書出',
+        cover_export_jpg: 'JPG書出',
+        cover_exported: 'カバーアートを保存しました',
+        cover_custom_res: '解像度 / 品質',
+        cover_mock_title: 'プラットフォームプレビュー',
+        label_font: 'テキストフォント',
+        label_text_fx: '文字スタイル & エフェクト',
+        fx_stroke: '縁取り',
+        fx_glow: 'グロー',
+        fx_shadow: 'シャドウ',
+        label_spacing: '文字間隔',
+        label_fx_power: '効果の強さ',
       },
     };
 
@@ -4687,6 +5830,9 @@
 
       // 5. Refresh preset menu headers & trigger placeholder
       refreshPresetDropdown(selectedPresetVal);
+      if (typeof window._syncRenderRangeBadge === 'function') window._syncRenderRangeBadge();
+      if (typeof window._syncCoverStudioLang === 'function') window._syncCoverStudioLang();
+      if (typeof window._syncAppTabIndicator === 'function') window._syncAppTabIndicator();
 
       if (announce) {
         updateStatus(t('status_lang_changed'), '#2B303A');
@@ -4748,6 +5894,1197 @@
     } catch (_) {
       applyLanguage('id', false);
     }
+
+    /* ========================================================================
+       9. INTRO & OUTRO CONTROLS
+       ======================================================================== */
+    (function setupIntroOutroControls() {
+      const introToggleBtn = document.getElementById('introToggleBtn');
+      const outroToggleBtn = document.getElementById('outroToggleBtn');
+      const introDurSlider = document.getElementById('introDurSlider');
+      const outroDurSlider = document.getElementById('outroDurSlider');
+      const introDurVal = document.getElementById('introDurVal');
+      const outroDurVal = document.getElementById('outroDurVal');
+      const ioBlurSlider = document.getElementById('ioBlurSlider');
+      const ioBlurVal = document.getElementById('ioBlurVal');
+      const ioLogoInput = document.getElementById('ioLogoInput');
+      const uploadIoLogoBtn = document.getElementById('uploadIoLogoBtn');
+      const resetIoLogoBtn = document.getElementById('resetIoLogoBtn');
+      const ioArtistInput = document.getElementById('ioArtistInput');
+
+      introToggleBtn.addEventListener('click', () => {
+        state.introEnabled = !state.introEnabled;
+        introToggleBtn.classList.toggle('active', state.introEnabled);
+      });
+
+      outroToggleBtn.addEventListener('click', () => {
+        state.outroEnabled = !state.outroEnabled;
+        outroToggleBtn.classList.toggle('active', state.outroEnabled);
+      });
+
+      introDurSlider.addEventListener('input', (e) => {
+        state.introDuration = parseFloat(e.target.value);
+        introDurVal.textContent = `${state.introDuration.toFixed(1)}s`;
+      });
+
+      outroDurSlider.addEventListener('input', (e) => {
+        state.outroDuration = parseFloat(e.target.value);
+        outroDurVal.textContent = `${state.outroDuration.toFixed(1)}s`;
+      });
+
+      ioBlurSlider.addEventListener('input', (e) => {
+        state.introOutroBlur = parseInt(e.target.value, 10);
+        ioBlurVal.textContent = `${state.introOutroBlur} px`;
+      });
+
+      uploadIoLogoBtn.addEventListener('click', () => ioLogoInput.click());
+      ioLogoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          state.introOutroLogoImg = img;
+          resetIoLogoBtn.classList.remove('hidden');
+          updateStatus(t('io_status_logo_ok'), '#2B303A');
+        };
+        img.src = URL.createObjectURL(file);
+      });
+
+      resetIoLogoBtn.addEventListener('click', () => {
+        state.introOutroLogoImg = null;
+        ioLogoInput.value = '';
+        resetIoLogoBtn.classList.add('hidden');
+        updateStatus(t('io_status_logo_reset'), '#8DA2B5');
+      });
+
+      ioArtistInput.addEventListener('input', (e) => {
+        state.introOutroArtistText = e.target.value;
+      });
+
+      document.querySelectorAll('.io-prev-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.ioPreviewMode = btn.dataset.ioPreview;
+          document.querySelectorAll('.io-prev-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+    })();
+
+    /* ========================================================================
+       10. RENDER RANGE CONTROLS (CUSTOM START / FINISH TIME)
+       ======================================================================== */
+    (function setupRenderRangeControls() {
+      const startInput = document.getElementById('renderStartInput');
+      const endInput = document.getElementById('renderEndInput');
+      const setStartBtn = document.getElementById('renderSetStartBtn');
+      const setEndBtn = document.getElementById('renderSetEndBtn');
+      const resetBtn = document.getElementById('renderRangeResetBtn');
+      const badgeEl = document.getElementById('renderRangeDurBadge');
+
+      function parseTimeInput(str) {
+        const s = (str || '').trim();
+        if (!s) return null;
+        if (s.includes(':')) {
+          const parts = s.split(':').map(Number);
+          if (parts.some((n) => isNaN(n) || n < 0)) return NaN;
+          if (parts.length === 2) return parts[0] * 60 + parts[1];
+          if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+          return NaN;
+        }
+        const num = Number(s);
+        return (isNaN(num) || num < 0) ? NaN : num;
+      }
+
+      function syncRangeBadge() {
+        const fullDur = (state.hasAudio && htmlAudio.duration) ? htmlAudio.duration : 0;
+        if (!fullDur) {
+          badgeEl.textContent = (state.renderEndSec === null && state.renderStartSec === 0)
+            ? t('render_range_full')
+            : `${formatTime(state.renderStartSec)} → ${state.renderEndSec !== null ? formatTime(state.renderEndSec) : t('render_end_placeholder')}`;
+          return;
+        }
+        const st = Math.max(0, Math.min(fullDur, state.renderStartSec || 0));
+        const en = state.renderEndSec !== null ? Math.max(st, Math.min(fullDur, state.renderEndSec)) : fullDur;
+        if (st <= 0.01 && en >= fullDur - 0.01) {
+          badgeEl.textContent = `${t('render_range_full')} (${formatTime(fullDur)})`;
+        } else {
+          badgeEl.textContent = `${formatTime(Math.max(0, en - st))}`;
+        }
+      }
+
+      function applyStartFromInput() {
+        const parsed = parseTimeInput(startInput.value);
+        if (parsed === null || isNaN(parsed)) {
+          state.renderStartSec = 0;
+          startInput.value = '00:00';
+        } else {
+          const maxDur = (state.hasAudio && htmlAudio.duration) ? Math.max(0, htmlAudio.duration - 0.1) : parsed;
+          const clamped = Math.max(0, Math.min(maxDur, parsed));
+          state.renderStartSec = clamped;
+          startInput.value = formatTime(clamped);
+          if (state.renderEndSec !== null && state.renderEndSec <= clamped) {
+            const nextEnd = (state.hasAudio && htmlAudio.duration) ? htmlAudio.duration : null;
+            state.renderEndSec = nextEnd;
+            endInput.value = nextEnd !== null ? formatTime(nextEnd) : '';
+          }
+        }
+        syncRangeBadge();
+      }
+
+      function applyEndFromInput() {
+        const parsed = parseTimeInput(endInput.value);
+        if (parsed === null) {
+          state.renderEndSec = null;
+          endInput.value = '';
+        } else if (isNaN(parsed)) {
+          endInput.value = state.renderEndSec !== null ? formatTime(state.renderEndSec) : '';
+        } else {
+          const fullDur = (state.hasAudio && htmlAudio.duration) ? htmlAudio.duration : parsed;
+          const minEnd = Math.min(fullDur, (state.renderStartSec || 0) + 0.1);
+          const clamped = Math.max(minEnd, Math.min(fullDur, parsed));
+          state.renderEndSec = clamped;
+          endInput.value = formatTime(clamped);
+        }
+        syncRangeBadge();
+      }
+
+      startInput.addEventListener('change', applyStartFromInput);
+      endInput.addEventListener('change', applyEndFromInput);
+
+      setStartBtn.addEventListener('click', () => {
+        if (!state.hasAudio) return;
+        const cur = htmlAudio.currentTime || 0;
+        startInput.value = formatTime(cur);
+        applyStartFromInput();
+      });
+
+      setEndBtn.addEventListener('click', () => {
+        if (!state.hasAudio) return;
+        const cur = htmlAudio.currentTime || 0;
+        endInput.value = formatTime(cur);
+        applyEndFromInput();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.renderStartSec = 0;
+        state.renderEndSec = null;
+        startInput.value = '00:00';
+        endInput.value = '';
+        syncRangeBadge();
+      });
+
+      htmlAudio.addEventListener('loadedmetadata', () => {
+        state.renderStartSec = 0;
+        state.renderEndSec = null;
+        startInput.value = '00:00';
+        endInput.value = '';
+        syncRangeBadge();
+      });
+
+      window._syncRenderRangeBadge = syncRangeBadge;
+      syncRangeBadge();
+    })();
+
+    /* ========================================================================
+       11. TOP APP TABS (VISUALIZER STUDIO / UNAMED) WITH SMOOTH TRANSITION
+       ======================================================================== */
+    (function setupAppTabs() {
+      const tabBar = document.getElementById('appTabBar');
+      const indicator = document.getElementById('appTabIndicator');
+      const buttons = Array.from(tabBar.querySelectorAll('.app-tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.app-tab-panel'));
+      let activeTab = 'visualizer';
+      let switchTimer = null;
+
+      function syncIndicator(btn) {
+        if (!btn || !indicator) return;
+        const barRect = tabBar.getBoundingClientRect();
+        const btnRect = btn.getBoundingClientRect();
+        const x = btnRect.left - barRect.left - 3;
+        indicator.style.width = `${btnRect.width}px`;
+        indicator.style.transform = `translateX(${x}px)`;
+      }
+
+      function switchTab(targetName) {
+        if (targetName === activeTab) return;
+        activeTab = targetName;
+
+        const targetBtn = buttons.find((b) => b.dataset.tabTarget === targetName);
+        buttons.forEach((b) => {
+          const isAct = b === targetBtn;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-selected', String(isAct));
+        });
+        syncIndicator(targetBtn);
+
+        if (switchTimer) clearTimeout(switchTimer);
+
+        const currentPanel = panels.find((p) => !p.classList.contains('is-hidden'));
+        const nextPanel = panels.find((p) => p.dataset.tabPanel === targetName);
+        if (!nextPanel) return;
+
+        const tabOrder = ['visualizer', 'cover'];
+        const prevName = currentPanel ? currentPanel.dataset.tabPanel : 'visualizer';
+        const goingRight = tabOrder.indexOf(targetName) > tabOrder.indexOf(prevName);
+
+        if (currentPanel) {
+          currentPanel.classList.remove('is-active', 'slide-in-from-left', 'slide-in-from-right');
+          currentPanel.classList.add(goingRight ? 'slide-out-left' : 'slide-out-right');
+          switchTimer = setTimeout(() => {
+            currentPanel.classList.add('is-hidden');
+            currentPanel.classList.remove('slide-out-left', 'slide-out-right');
+
+            nextPanel.classList.remove('is-hidden', 'slide-out-left', 'slide-out-right', 'is-active');
+            nextPanel.classList.add(goingRight ? 'slide-in-from-right' : 'slide-in-from-left');
+            void nextPanel.offsetWidth;
+            requestAnimationFrame(() => {
+              nextPanel.classList.remove('slide-in-from-right', 'slide-in-from-left');
+              nextPanel.classList.add('is-active');
+              if (targetName === 'visualizer' && typeof applyPreviewZoom === 'function') {
+                applyPreviewZoom(state.previewZoom);
+              }
+              if (targetName === 'cover' && typeof window._renderCoverCanvas === 'function') {
+                window._renderCoverCanvas();
+              }
+            });
+          }, 170);
+        } else {
+          nextPanel.classList.remove('is-hidden');
+          requestAnimationFrame(() => nextPanel.classList.add('is-active'));
+        }
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
+      });
+
+      window._syncAppTabIndicator = () => {
+        const curBtn = buttons.find((b) => b.dataset.tabTarget === activeTab);
+        syncIndicator(curBtn);
+      };
+      const initialBtn = buttons.find((b) => b.classList.contains('is-active')) || buttons[0];
+      syncIndicator(initialBtn);
+      window.addEventListener('resize', window._syncAppTabIndicator);
+    })();
+
+    /* ========================================================================
+       12. COVER ART STUDIO ENGINE (THUMBNAIL & ALBUM COVER EDITOR)
+       ======================================================================== */
+    (function setupCoverArtStudio() {
+      const cCanvas = document.getElementById('coverCanvas');
+      if (!cCanvas) return;
+      const cCtx = cCanvas.getContext('2d');
+      const resLabel = document.getElementById('coverResLabel');
+
+      const cState = {
+        ratio: '16:9',
+        bgColor: '#F7F6F2',
+        bgImage: null,
+        bgBlur: 0,
+        bgDim: 25,
+        darkCanvas: false,
+        showFrame: true,
+        showVignette: false,
+        title: 'Afternoon Clouds / 午後のくもり',
+        artist: 'Kumori / くもり',
+        tag: 'SINGLE • 2026',
+        fontFamily: 'default',
+        textBold: false,
+        textItalic: false,
+        textStroke: false,
+        textStrokeColor: '#14171C',
+        textSpacing: 0,
+        fxGlow: false,
+        fxShadow: false,
+        fxPower: 18,
+        fxGlowColor: '#8DA2B5',
+        logoImg: null,
+        colors: {
+          title: null,
+          artist: null,
+          tag: null,
+          logo: null,
+          frame: null,
+        },
+        activeEl: 'logo',
+        selectedEl: null,
+        layout: {
+          logo:  { x: 0.5, y: 0.34, scale: 1.0 },
+          title: { x: 0.5, y: 0.62, scale: 1.0 },
+          tag:   { x: 0.5, y: 0.84, scale: 1.0 },
+          motif: { x: 0.5, y: 0.50, scale: 1.0 },
+        },
+        visible: {
+          logo: true,
+          title: true,
+          tag: true,
+          motif: true,
+        },
+      };
+
+      const cBoxes = {
+        logo:  { x: 0, y: 0, w: 0, h: 0 },
+        title: { x: 0, y: 0, w: 0, h: 0 },
+        tag:   { x: 0, y: 0, w: 0, h: 0 },
+        motif: { x: 0, y: 0, w: 0, h: 0 },
+      };
+
+      const cDrag = { mode: null, target: null, startX: 0, startY: 0, origX: 0.5, origY: 0.5, origScale: 1, snappedX: false };
+
+      function getDefaultCoverLayout(ratio) {
+        if (ratio === '1:1') {
+          return {
+            logo:  { x: 0.5, y: 0.36, scale: 1.05 },
+            title: { x: 0.5, y: 0.64, scale: 0.95 },
+            tag:   { x: 0.5, y: 0.84, scale: 1.0 },
+            motif: { x: 0.5, y: 0.50, scale: 1.0 },
+          };
+        }
+        if (ratio === '9:16') {
+          return {
+            logo:  { x: 0.5, y: 0.32, scale: 1.0 },
+            title: { x: 0.5, y: 0.56, scale: 0.92 },
+            tag:   { x: 0.5, y: 0.82, scale: 1.0 },
+            motif: { x: 0.5, y: 0.50, scale: 0.85 },
+          };
+        }
+        return {
+          logo:  { x: 0.5, y: 0.34, scale: 1.0 },
+          title: { x: 0.5, y: 0.62, scale: 1.0 },
+          tag:   { x: 0.5, y: 0.84, scale: 1.0 },
+          motif: { x: 0.5, y: 0.50, scale: 1.0 },
+        };
+      }
+
+      const coverWidthInput = document.getElementById('coverWidthInput');
+      const coverHeightInput = document.getElementById('coverHeightInput');
+
+      function setCoverDimensions(w, h) {
+        const cw = Math.max(500, Math.min(4096, Math.round(Number(w) || 1920)));
+        const ch = Math.max(500, Math.min(4096, Math.round(Number(h) || 1080)));
+        cCanvas.width = cw;
+        cCanvas.height = ch;
+        if (coverWidthInput) coverWidthInput.value = String(cw);
+        if (coverHeightInput) coverHeightInput.value = String(ch);
+        if (resLabel) resLabel.textContent = `${cw} × ${ch}`;
+      }
+
+      function applyCoverSize() {
+        let w = 1920, h = 1080;
+        if (cState.ratio === '1:1') { w = 3000; h = 3000; }
+        else if (cState.ratio === '9:16') { w = 1080; h = 1920; }
+        setCoverDimensions(w, h);
+      }
+
+      if (coverWidthInput && coverHeightInput) {
+        const onDimChange = () => {
+          setCoverDimensions(coverWidthInput.value, coverHeightInput.value);
+          renderCover();
+        };
+        coverWidthInput.addEventListener('change', onDimChange);
+        coverHeightInput.addEventListener('change', onDimChange);
+      }
+      const res3kBtn = document.getElementById('coverResPreset3kBtn');
+      if (res3kBtn) {
+        res3kBtn.addEventListener('click', () => {
+          cState.ratio = '1:1';
+          document.querySelectorAll('.cover-ratio-btn').forEach((b) => b.classList.toggle('active', b.dataset.coverRatio === '1:1'));
+          setCoverDimensions(3000, 3000);
+          cState.layout = getDefaultCoverLayout('1:1');
+          syncCoverElUI(cState.activeEl);
+          renderCover();
+        });
+      }
+
+      function drawCoverLogo(cx, cy, scale, primaryColor, accentColor) {
+        cCtx.save();
+        cCtx.translate(cx, cy);
+        cCtx.scale(scale, scale);
+        cCtx.translate(-32, -24);
+        cCtx.lineCap = 'round';
+        cCtx.lineJoin = 'round';
+        cCtx.strokeStyle = primaryColor;
+        cCtx.lineWidth = 3.2;
+        cCtx.stroke(new Path2D('M18 38H44C50.6274 38 56 32.6274 56 26C56 20.1 51.7 15.2 46 14.2C44.2 8.9 39.2 5 33.2 5C25.9 5 20 10.9 20 18.2C20 18.7 20 19.2 20.1 19.7C14.4 20.4 10 25.2 10 31C10 34.9 13.6 38 18 38Z'));
+        cCtx.stroke(new Path2D('M36 30V11L46 15'));
+        cCtx.beginPath();
+        cCtx.arc(32.5, 30, 4, 0, Math.PI * 2);
+        cCtx.fillStyle = primaryColor;
+        cCtx.fill();
+        cCtx.strokeStyle = accentColor;
+        cCtx.stroke(new Path2D('M24 38H34C38 38 41 35.5 42.5 32.5'));
+        cCtx.restore();
+      }
+
+      function renderCover(isExport = false) {
+        const w = cCanvas.width;
+        const h = cCanvas.height;
+        const minDim = Math.min(w, h);
+        const resScale = minDim / 1080;
+
+        const primary = cState.darkCanvas ? '#F7F6F2' : '#242933';
+        const accent  = cState.darkCanvas ? '#B0C4D8' : '#7F95AA';
+        const mist    = cState.darkCanvas ? 'rgba(247, 246, 242, 0.22)' : '#DDE3E8';
+        const frameCol = cState.colors.frame || accent;
+
+        // 1. Background
+        cCtx.fillStyle = cState.bgColor;
+        cCtx.fillRect(0, 0, w, h);
+
+        if (cState.bgImage) {
+          cCtx.save();
+          const img = cState.bgImage;
+          const ir = img.width / img.height;
+          const cr = w / h;
+          let dw, dh, ox, oy;
+          if (ir > cr) { dh = h; dw = h * ir; ox = (w - dw) / 2; oy = 0; }
+          else { dw = w; dh = w / ir; ox = 0; oy = (h - dh) / 2; }
+          const pad = cState.bgBlur > 0 ? cState.bgBlur * 2 : 0;
+          if (cState.bgBlur > 0) cCtx.filter = `blur(${cState.bgBlur}px)`;
+          cCtx.drawImage(img, ox - pad, oy - pad, dw + pad * 2, dh + pad * 2);
+          cCtx.restore();
+
+          if (cState.bgDim > 0) {
+            cCtx.fillStyle = cState.darkCanvas
+              ? `rgba(18, 21, 26, ${cState.bgDim / 100})`
+              : `rgba(247, 246, 242, ${cState.bgDim / 100})`;
+            cCtx.fillRect(0, 0, w, h);
+          }
+        }
+
+        // 2. Subtle Vignette
+        if (cState.showVignette) {
+          const grad = cCtx.createRadialGradient(w / 2, h / 2, minDim * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, cState.darkCanvas ? 'rgba(0,0,0,0.48)' : 'rgba(43,48,58,0.16)');
+          cCtx.fillStyle = grad;
+          cCtx.fillRect(0, 0, w, h);
+        }
+
+        // 3. Editorial Frame
+        if (cState.showFrame) {
+          const inset = Math.round(48 * resScale);
+          const tick = Math.round(18 * resScale);
+          cCtx.save();
+          cCtx.strokeStyle = mist;
+          cCtx.lineWidth = Math.max(1.5, 1.8 * resScale);
+          cCtx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+          cCtx.strokeStyle = frameCol;
+          cCtx.globalAlpha = 0.7;
+          cCtx.lineWidth = Math.max(2, 2.6 * resScale);
+          for (const [cx, cy, dx, dy] of [
+            [inset, inset, 1, 1], [w - inset, inset, -1, 1],
+            [inset, h - inset, 1, -1], [w - inset, h - inset, -1, -1],
+          ]) {
+            cCtx.beginPath();
+            cCtx.moveTo(cx, cy + dy * tick);
+            cCtx.lineTo(cx, cy);
+            cCtx.lineTo(cx + dx * tick, cy);
+            cCtx.stroke();
+          }
+          cCtx.restore();
+        }
+
+        // 4. Minimalist Side Cloud-Line Motifs (Movable & Resizable as a group)
+        if (!cState.visible.motif) {
+          cBoxes.motif = { x: 0, y: 0, w: 0, h: 0 };
+        } else {
+          const mp = cState.layout.motif;
+          const mScale = mp.scale * resScale;
+          const mx = mp.x * w;
+          const my = mp.y * h;
+          const span = Math.min(w * 0.42, 420 * resScale) * mp.scale;
+          const lineLen = 96 * mScale;
+          withAssetFX(cCtx, cState, resScale, () => {
+          cCtx.save();
+          cCtx.strokeStyle = frameCol;
+          cCtx.fillStyle = frameCol;
+          cCtx.globalAlpha = 0.55;
+          cCtx.lineWidth = Math.max(1.6, 2.2 * mScale);
+          cCtx.lineCap = 'round';
+          // Left motif
+          cCtx.beginPath();
+          cCtx.moveTo(mx - span, my - 8 * mScale);
+          cCtx.lineTo(mx - span + lineLen, my - 8 * mScale);
+          cCtx.moveTo(mx - span + 24 * mScale, my + 8 * mScale);
+          cCtx.lineTo(mx - span + lineLen + 14 * mScale, my + 8 * mScale);
+          cCtx.stroke();
+          cCtx.beginPath();
+          cCtx.arc(mx - span + lineLen + 10 * mScale, my - 8 * mScale, 2.8 * mScale, 0, Math.PI * 2);
+          cCtx.fill();
+          // Right motif
+          cCtx.beginPath();
+          cCtx.moveTo(mx + span, my - 8 * mScale);
+          cCtx.lineTo(mx + span - lineLen, my - 8 * mScale);
+          cCtx.moveTo(mx + span - 24 * mScale, my + 8 * mScale);
+          cCtx.lineTo(mx + span - lineLen - 14 * mScale, my + 8 * mScale);
+          cCtx.stroke();
+          cCtx.beginPath();
+          cCtx.arc(mx + span - lineLen - 10 * mScale, my - 8 * mScale, 2.8 * mScale, 0, Math.PI * 2);
+          cCtx.fill();
+          cCtx.restore();
+          });
+          cBoxes.motif = { x: mx - span, y: my - 24 * mScale, w: span * 2, h: 48 * mScale };
+        }
+
+        // 5. Logo
+        if (!cState.visible.logo) {
+          cBoxes.logo = { x: 0, y: 0, w: 0, h: 0 };
+        } else {
+          const lp = cState.layout.logo;
+          const lx = lp.x * w;
+          const ly = lp.y * h;
+          const lScale = resScale * 3.1 * lp.scale;
+          let lw = 64 * lScale, lh = 48 * lScale;
+          if (cState.logoImg) {
+            const target = 76 * lScale;
+            const asp = cState.logoImg.width / Math.max(1, cState.logoImg.height);
+            lw = asp >= 1 ? target : target * asp;
+            lh = asp >= 1 ? target / asp : target;
+            withAssetFX(cCtx, cState, resScale, () => {
+              cCtx.drawImage(cState.logoImg, lx - lw / 2, ly - lh / 2, lw, lh);
+            });
+          } else {
+            withAssetFX(cCtx, cState, resScale, () => {
+              drawCoverLogo(lx, ly, lScale, cState.colors.logo || primary, accent);
+            });
+          }
+          cBoxes.logo = { x: lx - lw / 2, y: ly - lh / 2, w: lw, h: lh };
+        }
+
+        // 6. Title & Artist
+        if (!cState.visible.title) {
+          cBoxes.title = { x: 0, y: 0, w: 0, h: 0 };
+        } else {
+          const tp = cState.layout.title;
+          const tx = tp.x * w;
+          const ty = tp.y * h;
+          const titleSz = Math.round(minDim * (cState.ratio === '1:1' ? 0.056 : 0.062) * tp.scale);
+          const artistSz = Math.round(minDim * 0.028 * tp.scale);
+          const gap = 64 * resScale * tp.scale;
+          cCtx.save();
+          cCtx.textAlign = 'center';
+          cCtx.textBaseline = 'middle';
+          cCtx.font = buildCanvasFont(700, titleSz, cState.fontFamily, cState.textBold, cState.textItalic);
+          cCtx.fillStyle = cState.colors.title || primary;
+          const tText = cState.title || 'Untitled';
+          if ('letterSpacing' in cCtx) cCtx.letterSpacing = `${((cState.textSpacing || 0) * resScale).toFixed(1)}px`;
+          const tw = cCtx.measureText(tText).width;
+          withAssetFX(cCtx, cState, resScale, () => {
+            drawStyledCanvasText(cCtx, tText, tx, ty - gap * 0.44, titleSz, cState, resScale);
+          });
+
+          const dw = 44 * resScale * tp.scale;
+          cCtx.strokeStyle = cState.colors.artist || accent;
+          cCtx.globalAlpha = 0.6;
+          cCtx.lineWidth = Math.max(1.5, 2.2 * resScale * tp.scale);
+          cCtx.lineCap = 'round';
+          cCtx.beginPath();
+          cCtx.moveTo(tx - dw / 2, ty + gap * 0.14);
+          cCtx.lineTo(tx + dw / 2, ty + gap * 0.14);
+          cCtx.stroke();
+          cCtx.globalAlpha = 1;
+
+          cCtx.font = buildCanvasFont(500, artistSz, cState.fontFamily, cState.textBold, cState.textItalic);
+          cCtx.fillStyle = cState.colors.artist || accent;
+          const aText = cState.artist || 'Kumori / くもり';
+          if ('letterSpacing' in cCtx) cCtx.letterSpacing = `${((cState.textSpacing || 0) * resScale).toFixed(1)}px`;
+          const aw = cCtx.measureText(aText).width;
+          withAssetFX(cCtx, cState, resScale, () => {
+            drawStyledCanvasText(cCtx, aText, tx, ty + gap * 0.72, artistSz, cState, resScale);
+          });
+          cCtx.restore();
+
+          const bw = Math.max(tw, aw, 180 * resScale) + 36 * resScale;
+          const bh = titleSz + gap + artistSz * 0.9;
+          cBoxes.title = { x: tx - bw / 2, y: ty - bh / 2, w: bw, h: bh };
+        }
+
+        // 7. Badge / Tag Pill
+        if (!cState.visible.tag || !(cState.tag || '').trim()) {
+          cBoxes.tag = { x: 0, y: 0, w: 0, h: 0 };
+        } else {
+          const gp = cState.layout.tag;
+          const gx = gp.x * w;
+          const gy = gp.y * h;
+          const gSz = Math.round(minDim * 0.021 * gp.scale);
+          cCtx.save();
+          cCtx.font = buildCanvasFont(600, gSz, cState.fontFamily, cState.textBold, cState.textItalic);
+          if ('letterSpacing' in cCtx) cCtx.letterSpacing = `${(((cState.textSpacing || 0) + 2.5) * resScale).toFixed(1)}px`;
+          const gText = cState.tag;
+          const gw = cCtx.measureText(gText).width + 36 * resScale * gp.scale;
+          const gh = gSz + 22 * resScale * gp.scale;
+          const tCol = cState.colors.tag || accent;
+          withAssetFX(cCtx, cState, resScale, () => {
+            cCtx.strokeStyle = tCol;
+            cCtx.lineWidth = Math.max(1.5, 2 * resScale);
+            cCtx.beginPath();
+            cCtx.roundRect(gx - gw / 2, gy - gh / 2, gw, gh, gh / 2);
+            cCtx.stroke();
+            cCtx.textAlign = 'center';
+            cCtx.textBaseline = 'middle';
+            cCtx.fillStyle = tCol;
+            drawStyledCanvasText(cCtx, gText, gx, gy + 1 * resScale, gSz, cState, resScale, 2.5);
+          });
+          cCtx.restore();
+          cBoxes.tag = { x: gx - gw / 2, y: gy - gh / 2, w: gw, h: gh };
+        }
+
+        // 8. Selection Box & Resize Handle (Preview Only)
+        if (!isExport && cState.selectedEl && cState.visible[cState.selectedEl]) {
+          const b = cBoxes[cState.selectedEl];
+          if (b && b.w > 0) {
+            const pad = 12 * resScale;
+            const bx = b.x - pad, by = b.y - pad, bw = b.w + pad * 2, bh = b.h + pad * 2;
+            cCtx.save();
+            if (cDrag.snappedX) {
+              cCtx.beginPath();
+              cCtx.setLineDash([8 * resScale, 6 * resScale]);
+              cCtx.strokeStyle = '#8DA2B5';
+              cCtx.lineWidth = 2 * resScale;
+              cCtx.moveTo(w / 2, 0);
+              cCtx.lineTo(w / 2, h);
+              cCtx.stroke();
+            }
+            cCtx.setLineDash([8 * resScale, 6 * resScale]);
+            cCtx.strokeStyle = cState.darkCanvas ? 'rgba(247,246,242,0.85)' : 'rgba(43,48,58,0.75)';
+            cCtx.lineWidth = 2 * resScale;
+            cCtx.strokeRect(bx, by, bw, bh);
+            cCtx.setLineDash([]);
+            const hr = 10 * resScale;
+            cCtx.beginPath();
+            cCtx.arc(bx + bw, by + bh, hr, 0, Math.PI * 2);
+            cCtx.fillStyle = '#F7F6F2';
+            cCtx.fill();
+            cCtx.lineWidth = 2.5 * resScale;
+            cCtx.strokeStyle = '#2B303A';
+            cCtx.stroke();
+            cCtx.restore();
+          }
+        }
+      }
+
+      const coverElNameMap = {
+        logo: () => t('pill_logo'),
+        title: () => t('pill_title'),
+        tag: () => t('pill_tag'),
+        motif: () => t('cover_pill_motif'),
+      };
+
+      const inkBtn = document.getElementById('coverInkToggle');
+      const selElName = document.getElementById('coverSelElName');
+      const elScaleSlider = document.getElementById('coverElScaleSlider');
+      const elScaleVal = document.getElementById('coverElScaleVal');
+      const toggleVisBtn = document.getElementById('coverToggleVisBtn');
+      const toggleVisLabel = document.getElementById('coverToggleVisLabel');
+
+      function syncCoverInk() {
+        inkBtn.textContent = cState.darkCanvas ? t('ink_light') : t('ink_dark');
+        inkBtn.classList.toggle('active', cState.darkCanvas);
+      }
+
+      function syncCoverElUI(key) {
+        cState.activeEl = key;
+        if (selElName) selElName.textContent = coverElNameMap[key] ? coverElNameMap[key]() : key;
+        const sc = cState.layout[key].scale;
+        elScaleSlider.value = sc;
+        elScaleVal.textContent = `${Math.round(sc * 100)}%`;
+        const isVis = !!cState.visible[key];
+        toggleVisLabel.textContent = isVis ? t('vis_shown') : t('vis_hidden');
+        toggleVisBtn.classList.toggle('active', !isVis);
+        document.querySelectorAll('.cover-el-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.coverEl === key);
+          b.classList.toggle('el-hidden', !cState.visible[b.dataset.coverEl]);
+        });
+      }
+
+      // Wire Controls
+      inkBtn.addEventListener('click', () => { cState.darkCanvas = !cState.darkCanvas; syncCoverInk(); renderCover(); });
+
+      document.querySelectorAll('.cover-ratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cState.ratio = btn.dataset.coverRatio;
+          document.querySelectorAll('.cover-ratio-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          applyCoverSize();
+          cState.layout = getDefaultCoverLayout(cState.ratio);
+          syncCoverElUI(cState.activeEl);
+          renderCover();
+        });
+      });
+
+      const bgColorPicker = document.getElementById('coverBgColorPicker');
+      document.querySelectorAll('.cover-bg-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cState.bgColor = btn.dataset.coverBg;
+          cState.darkCanvas = btn.dataset.light === 'true';
+          bgColorPicker.value = cState.bgColor;
+          syncCoverInk();
+          renderCover();
+        });
+      });
+      bgColorPicker.addEventListener('input', (e) => { cState.bgColor = e.target.value; renderCover(); });
+
+      const bgInput = document.getElementById('coverBgInput');
+      const resetBgBtn = document.getElementById('coverResetBgBtn');
+      const bgImgControls = document.getElementById('coverBgImgControls');
+      document.getElementById('coverUploadBgBtn').addEventListener('click', () => bgInput.click());
+      bgInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          cState.bgImage = img;
+          resetBgBtn.classList.remove('hidden');
+          bgImgControls.classList.remove('hidden');
+          renderCover();
+        };
+        img.src = URL.createObjectURL(file);
+      });
+      resetBgBtn.addEventListener('click', () => {
+        cState.bgImage = null;
+        bgInput.value = '';
+        resetBgBtn.classList.add('hidden');
+        bgImgControls.classList.add('hidden');
+        renderCover();
+      });
+
+      document.getElementById('coverBgBlurSlider').addEventListener('input', (e) => {
+        cState.bgBlur = parseInt(e.target.value, 10);
+        document.getElementById('coverBgBlurVal').textContent = `${cState.bgBlur} px`;
+        renderCover();
+      });
+      document.getElementById('coverBgDimSlider').addEventListener('input', (e) => {
+        cState.bgDim = parseInt(e.target.value, 10);
+        document.getElementById('coverBgDimVal').textContent = `${cState.bgDim}%`;
+        renderCover();
+      });
+
+      document.getElementById('coverFrameToggle').addEventListener('click', (e) => {
+        cState.showFrame = !cState.showFrame;
+        e.currentTarget.classList.toggle('active', cState.showFrame);
+        renderCover();
+      });
+      document.getElementById('coverVignetteToggle').addEventListener('click', (e) => {
+        cState.showVignette = !cState.showVignette;
+        e.currentTarget.classList.toggle('active', cState.showVignette);
+        renderCover();
+      });
+
+      const logoInput = document.getElementById('coverLogoInput');
+      const resetLogoBtn = document.getElementById('coverResetLogoBtn');
+      document.getElementById('coverUploadLogoBtn').addEventListener('click', () => logoInput.click());
+      logoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          cState.logoImg = img;
+          resetLogoBtn.classList.remove('hidden');
+          renderCover();
+        };
+        img.src = URL.createObjectURL(file);
+      });
+      resetLogoBtn.addEventListener('click', () => {
+        cState.logoImg = null;
+        logoInput.value = '';
+        resetLogoBtn.classList.add('hidden');
+        renderCover();
+      });
+
+      document.getElementById('coverTitleInput').addEventListener('input', (e) => { cState.title = e.target.value; renderCover(); });
+      document.getElementById('coverArtistInput').addEventListener('input', (e) => { cState.artist = e.target.value; renderCover(); });
+      document.getElementById('coverTagInput').addEventListener('input', (e) => { cState.tag = e.target.value; renderCover(); });
+
+      createCustomDropdown({
+        wrapId: 'coverFontWrap',
+        triggerId: 'coverFontTriggerBtn',
+        labelId: 'coverFontTriggerLabel',
+        chevronId: 'coverFontChevron',
+        panelId: 'coverFontMenuPanel',
+        initialValue: cState.fontFamily,
+        options: FONT_DROPDOWN_OPTIONS,
+        onSelect: (val) => {
+          cState.fontFamily = val;
+          renderCover();
+          if (document.fonts && document.fonts.load) {
+            document.fonts.load(`700 48px ${getCanvasFontCSS(val)}`).then(() => renderCover()).catch(() => {});
+          }
+        },
+      });
+
+      function syncCoverTextFxUI() {
+        document.getElementById('coverBoldBtn').classList.toggle('active', cState.textBold);
+        document.getElementById('coverItalicBtn').classList.toggle('active', cState.textItalic);
+        document.getElementById('coverStrokeBtn').classList.toggle('active', cState.textStroke);
+        document.getElementById('coverGlowBtn').classList.toggle('active', cState.fxGlow);
+        document.getElementById('coverShadowBtn').classList.toggle('active', cState.fxShadow);
+      }
+
+      document.getElementById('coverBoldBtn').addEventListener('click', () => { cState.textBold = !cState.textBold; syncCoverTextFxUI(); renderCover(); });
+      document.getElementById('coverItalicBtn').addEventListener('click', () => { cState.textItalic = !cState.textItalic; syncCoverTextFxUI(); renderCover(); });
+      document.getElementById('coverStrokeBtn').addEventListener('click', () => { cState.textStroke = !cState.textStroke; syncCoverTextFxUI(); renderCover(); });
+      document.getElementById('coverGlowBtn').addEventListener('click', () => { cState.fxGlow = !cState.fxGlow; syncCoverTextFxUI(); renderCover(); });
+      document.getElementById('coverShadowBtn').addEventListener('click', () => { cState.fxShadow = !cState.fxShadow; syncCoverTextFxUI(); renderCover(); });
+      document.getElementById('coverStrokeColor').addEventListener('input', (e) => { cState.textStrokeColor = e.target.value; renderCover(); });
+      document.getElementById('coverGlowColor').addEventListener('input', (e) => { cState.fxGlowColor = e.target.value; renderCover(); });
+      document.getElementById('coverSpacingSlider').addEventListener('input', (e) => {
+        cState.textSpacing = parseFloat(e.target.value);
+        document.getElementById('coverSpacingVal').textContent = `${cState.textSpacing} px`;
+        renderCover();
+      });
+      document.getElementById('coverFxPowerSlider').addEventListener('input', (e) => {
+        cState.fxPower = parseInt(e.target.value, 10);
+        document.getElementById('coverFxPowerVal').textContent = `${cState.fxPower} px`;
+        renderCover();
+      });
+
+      document.querySelectorAll('.cover-el-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.coverEl;
+          cState.selectedEl = cState.visible[k] ? k : null;
+          syncCoverElUI(k);
+          renderCover();
+        });
+      });
+
+      toggleVisBtn.addEventListener('click', () => {
+        const k = cState.activeEl;
+        cState.visible[k] = !cState.visible[k];
+        cState.selectedEl = cState.visible[k] ? k : null;
+        syncCoverElUI(k);
+        renderCover();
+      });
+
+      elScaleSlider.addEventListener('input', (e) => {
+        const k = cState.activeEl;
+        cState.layout[k].scale = parseFloat(e.target.value);
+        elScaleVal.textContent = `${Math.round(cState.layout[k].scale * 100)}%`;
+        renderCover();
+      });
+
+      document.getElementById('coverResetLayoutBtn').addEventListener('click', () => {
+        cState.layout = getDefaultCoverLayout(cState.ratio);
+        cState.visible = { logo: true, title: true, tag: true, motif: true };
+        syncCoverElUI(cState.activeEl);
+        renderCover();
+      });
+
+      [
+        ['coverColorTitle', 'title'],
+        ['coverColorArtist', 'artist'],
+        ['coverColorTag', 'tag'],
+        ['coverColorLogo', 'logo'],
+        ['coverColorFrame', 'frame'],
+      ].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          cState.colors[key] = e.target.value;
+          renderCover();
+        });
+      });
+
+      document.getElementById('coverResetColorsBtn').addEventListener('click', () => {
+        cState.colors = { title: null, artist: null, tag: null, logo: null, frame: null };
+        document.getElementById('coverColorTitle').value = '#242933';
+        document.getElementById('coverColorArtist').value = '#7F95AA';
+        document.getElementById('coverColorTag').value = '#7F95AA';
+        document.getElementById('coverColorLogo').value = '#242933';
+        document.getElementById('coverColorFrame').value = '#7F95AA';
+        cState.textStrokeColor = '#14171C';
+        cState.fxGlowColor = '#8DA2B5';
+        document.getElementById('coverStrokeColor').value = '#14171C';
+        document.getElementById('coverGlowColor').value = '#8DA2B5';
+        renderCover();
+      });
+
+      // Canvas Drag & Corner Resize
+      function ptOf(e) {
+        const r = cCanvas.getBoundingClientRect();
+        return { x: ((e.clientX - r.left) / r.width) * cCanvas.width, y: ((e.clientY - r.top) / r.height) * cCanvas.height };
+      }
+      function nearHandle(pt, k) {
+        const b = cBoxes[k];
+        if (!b || !b.w || !cState.visible[k]) return false;
+        const rs = Math.min(cCanvas.width, cCanvas.height) / 1080;
+        const pad = 12 * rs;
+        return Math.hypot(pt.x - (b.x + b.w + pad), pt.y - (b.y + b.h + pad)) <= 24 * rs;
+      }
+      function hitCover(pt) {
+        const rs = Math.min(cCanvas.width, cCanvas.height) / 1080;
+        const pad = 14 * rs;
+        for (const k of ['logo', 'title', 'tag', 'motif']) {
+          if (!cState.visible[k]) continue;
+          const b = cBoxes[k];
+          if (b && b.w > 0 && pt.x >= b.x - pad && pt.x <= b.x + b.w + pad && pt.y >= b.y - pad && pt.y <= b.y + b.h + pad) return k;
+        }
+        return null;
+      }
+
+      cCanvas.addEventListener('pointerdown', (e) => {
+        const pt = ptOf(e);
+        if (cState.selectedEl && nearHandle(pt, cState.selectedEl)) {
+          cDrag.mode = 'resize';
+          cDrag.target = cState.selectedEl;
+          cDrag.startX = pt.x; cDrag.startY = pt.y;
+          cDrag.origScale = cState.layout[cDrag.target].scale;
+          cCanvas.setPointerCapture(e.pointerId);
+          cCanvas.style.cursor = 'nwse-resize';
+          return;
+        }
+        const hit = hitCover(pt);
+        if (hit) {
+          cState.selectedEl = hit;
+          syncCoverElUI(hit);
+          cDrag.mode = 'move';
+          cDrag.target = hit;
+          cDrag.startX = pt.x; cDrag.startY = pt.y;
+          cDrag.origX = cState.layout[hit].x;
+          cDrag.origY = cState.layout[hit].y;
+          cCanvas.setPointerCapture(e.pointerId);
+          cCanvas.style.cursor = 'grabbing';
+        } else {
+          cState.selectedEl = null;
+        }
+        renderCover();
+      });
+
+      cCanvas.addEventListener('pointermove', (e) => {
+        const pt = ptOf(e);
+        if (cDrag.mode === 'move' && cDrag.target) {
+          const k = cDrag.target;
+          let nx = cDrag.origX + (pt.x - cDrag.startX) / cCanvas.width;
+          const ny = cDrag.origY + (pt.y - cDrag.startY) / cCanvas.height;
+          if (Math.abs(nx - 0.5) < 0.015) { nx = 0.5; cDrag.snappedX = true; } else { cDrag.snappedX = false; }
+          cState.layout[k].x = Math.max(0.05, Math.min(0.95, nx));
+          cState.layout[k].y = Math.max(0.05, Math.min(0.95, ny));
+          renderCover();
+          return;
+        }
+        if (cDrag.mode === 'resize' && cDrag.target) {
+          const k = cDrag.target;
+          const cx = cState.layout[k].x * cCanvas.width;
+          const cy = cState.layout[k].y * cCanvas.height;
+          const d0 = Math.max(20, Math.hypot(cDrag.startX - cx, cDrag.startY - cy));
+          const d1 = Math.max(10, Math.hypot(pt.x - cx, pt.y - cy));
+          cState.layout[k].scale = Math.max(0.4, Math.min(2.5, Math.round(cDrag.origScale * (d1 / d0) * 20) / 20));
+          syncCoverElUI(k);
+          renderCover();
+          return;
+        }
+        if (cState.selectedEl && nearHandle(pt, cState.selectedEl)) cCanvas.style.cursor = 'nwse-resize';
+        else if (hitCover(pt)) cCanvas.style.cursor = 'grab';
+        else cCanvas.style.cursor = 'default';
+      });
+
+      function endCoverDrag(e) {
+        if (!cDrag.mode) return;
+        cDrag.mode = null; cDrag.target = null; cDrag.snappedX = false;
+        cCanvas.style.cursor = 'default';
+        try { cCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        renderCover();
+      }
+      cCanvas.addEventListener('pointerup', endCoverDrag);
+      cCanvas.addEventListener('pointercancel', endCoverDrag);
+
+      // Export PNG / JPG (clean frame without selection guides)
+      function exportCoverImage(mime, ext) {
+        renderCover(true);
+        const safeTitle = (cState.title || 'kumori_cover').replace(/[^a-zA-Z0-9_\-぀-ヿ一-龯]+/g, '_');
+        const tag = cState.ratio === '1:1' ? 'album' : (cState.ratio === '9:16' ? 'vertical' : 'thumbnail');
+        const dataUrl = cCanvas.toDataURL(mime, 0.95);
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `Kumori_${safeTitle}_${tag}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        renderCover(false);
+        updateStatus(`${t('cover_exported')} (${ext.toUpperCase()})`, '#2B303A');
+      }
+
+      // Platform Mock Preview (YouTube / Shorts / Spotify)
+      let mockPlatform = 'youtube';
+      const mockViewport = document.getElementById('coverMockViewport');
+      const mockMeta = document.getElementById('coverMockMeta');
+
+      function renderPlatformMock() {
+        if (!mockViewport) return;
+        const srcUrl = cCanvas.toDataURL('image/png');
+        const title = cState.title || 'Afternoon Clouds / 午後のくもり';
+        const artist = cState.artist || 'Kumori / くもり';
+        const handle = state.handle || '@KumoriMusicWork';
+
+        if (mockPlatform === 'youtube') {
+          if (mockMeta) mockMeta.textContent = 'YouTube Feed • 16:9';
+          mockViewport.innerHTML = `
+            <div class="w-full max-w-[340px] flex flex-col gap-2">
+              <div class="w-full aspect-video rounded-xl overflow-hidden border border-[#E5E9EC] bg-[#12151A]">
+                <img src="${srcUrl}" alt="YouTube preview" class="w-full h-full object-cover block" />
+              </div>
+              <div class="flex items-start gap-2.5 px-0.5">
+                <div class="w-7 h-7 rounded-full bg-[#8DA2B5]/30 border border-[#E5E9EC] shrink-0 flex items-center justify-center text-[0.625rem] font-bold text-[#2B303A]">K</div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-semibold text-[#2B303A] truncate">${title}</div>
+                  <div class="text-[0.6875rem] text-[#8DA2B5] truncate">${artist} • ${handle}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (mockPlatform === 'shorts') {
+          if (mockMeta) mockMeta.textContent = 'YouTube Shorts • 9:16';
+          mockViewport.innerHTML = `
+            <div class="w-[152px] aspect-[9/16] rounded-2xl overflow-hidden border border-[#E5E9EC] bg-[#12151A] relative">
+              <img src="${srcUrl}" alt="Shorts preview" class="w-full h-full object-cover block" />
+              <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 via-black/35 to-transparent text-left">
+                <div class="text-[0.6875rem] font-semibold text-white truncate">${title}</div>
+                <div class="text-[0.625rem] text-white/75 truncate">${artist}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          if (mockMeta) mockMeta.textContent = 'Spotify Cover • 1:1';
+          mockViewport.innerHTML = `
+            <div class="w-full max-w-[300px] flex items-center gap-3 p-2.5 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC]">
+              <div class="w-20 h-20 rounded-lg overflow-hidden border border-[#E5E9EC] bg-[#12151A] shrink-0">
+                <img src="${srcUrl}" alt="Spotify preview" class="w-full h-full object-cover block" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-[#2B303A] truncate">${title}</div>
+                <div class="text-[0.6875rem] text-[#8DA2B5] truncate">${artist}</div>
+                <div class="mt-1.5 h-1 w-full rounded-full bg-[#E5E9EC] overflow-hidden">
+                  <div class="h-full w-2/5 rounded-full bg-[#2B303A]"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.cover-mock-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mockPlatform = btn.dataset.mock;
+          document.querySelectorAll('.cover-mock-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderPlatformMock();
+        });
+      });
+
+      const _origRenderCover = renderCover;
+      renderCover = function(isExport = false) {
+        _origRenderCover(isExport);
+        if (!isExport) renderPlatformMock();
+      };
+
+      document.getElementById('coverExportPngBtn').addEventListener('click', () => exportCoverImage('image/png', 'png'));
+      document.getElementById('coverExportJpgBtn').addEventListener('click', () => exportCoverImage('image/jpeg', 'jpg'));
+
+      window._renderCoverCanvas = () => renderCover(false);
+      window._syncCoverStudioLang = () => {
+        syncCoverInk();
+        syncCoverElUI(cState.activeEl);
+      };
+
+      applyCoverSize();
+      syncCoverInk();
+      syncCoverElUI('logo');
+      renderCover(false);
+      renderPlatformMock();
+    })();
+
+    /* ========================================================================
+       13. COLLAPSIBLE ISLANDS / CARDS (EXPAND & COLLAPSE + PERSIST)
+       ======================================================================== */
+    (function setupCollapsibleIslands() {
+      const STORAGE_KEY = 'kumori_collapsed_islands_v1';
+      let savedState = {};
+      try {
+        savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (_) {
+        savedState = {};
+      }
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (_) {}
+      }
+
+      const targets = [];
+      document.querySelectorAll('#rightStudioPane > div').forEach((el, i) => {
+        targets.push({ el, key: `vis_card_${i}` });
+      });
+      document.querySelectorAll('#coverRightPane > div').forEach((el, i) => {
+        targets.push({ el, key: `cover_card_${i}` });
+      });
+      const presetCard = document.getElementById('presetIslandCard');
+      if (presetCard) targets.push({ el: presetCard, key: 'vis_preset_island' });
+      const mockCard = document.getElementById('coverMockIslandCard');
+      if (mockCard) targets.push({ el: mockCard, key: 'cover_mock_island' });
+
+      targets.forEach(({ el: card, key }) => {
+        const children = Array.from(card.children);
+        if (children.length < 2) return;
+
+        const header = children[0];
+        const bodyNodes = children.slice(1);
+
+        // Preserve original vertical gap class inside the collapsible body
+        const gapMatch = card.className.match(/\bgap-[\w.\[\]]+\b/);
+        const gapCls = gapMatch ? gapMatch[0] : 'gap-3';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'card-collapse-wrap';
+        const inner = document.createElement('div');
+        inner.className = `card-collapse-inner flex flex-col ${gapCls}`;
+        bodyNodes.forEach((node) => inner.appendChild(node));
+        wrap.appendChild(inner);
+        card.appendChild(wrap);
+
+        // Add subtle minimalist chevron next to the header title
+        const titleNode = header.firstElementChild;
+        const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chevron.setAttribute('viewBox', '0 0 24 24');
+        chevron.setAttribute('fill', 'none');
+        chevron.setAttribute('stroke', 'currentColor');
+        chevron.setAttribute('stroke-width', '2.4');
+        chevron.setAttribute('stroke-linecap', 'round');
+        chevron.setAttribute('stroke-linejoin', 'round');
+        chevron.setAttribute('class', 'card-collapse-chevron');
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.innerHTML = '<polyline points="6 9 12 15 18 9"/>';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'flex items-center gap-1.5 min-w-0';
+        header.insertBefore(titleWrap, titleNode);
+        titleWrap.appendChild(chevron);
+        titleWrap.appendChild(titleNode);
+
+        card.classList.add('collapsible-card');
+        header.classList.add('card-collapse-header');
+
+        let animTimer = null;
+        function setCollapsed(collapsed, animate = true) {
+          if (animTimer) clearTimeout(animTimer);
+          if (animate) {
+            card.classList.add('is-animating');
+            animTimer = setTimeout(() => card.classList.remove('is-animating'), 310);
+          }
+          card.classList.toggle('is-collapsed', collapsed);
+          header.setAttribute('aria-expanded', String(!collapsed));
+          savedState[key] = collapsed;
+          persist();
+        }
+
+        // Restore saved state immediately without animation
+        if (savedState[key] === true) {
+          setCollapsed(true, false);
+        } else {
+          header.setAttribute('aria-expanded', 'true');
+        }
+
+        header.addEventListener('click', (e) => {
+          // Ignore clicks on buttons/inputs/links inside the header
+          if (e.target.closest('button, input, select, a, label')) return;
+          const nextState = !card.classList.contains('is-collapsed');
+          setCollapsed(nextState, true);
+        });
+      });
+    })();
 
     // Start render loop
     requestAnimationFrame(renderFrame);
