@@ -24,6 +24,8 @@
       --accent-blue: #8DA2B5;
       --mist-border: #E5E9EC;
       --win-border: #D2D8DE;
+      --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-spring: cubic-bezier(0.22, 1.36, 0.36, 1);
     }
 
     * {
@@ -37,6 +39,14 @@
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    input[type="text"],
+    textarea {
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     /* Solid 1-color window frame border untuk merapikan sudut membulat Windows 11 */
@@ -110,6 +120,7 @@
     #visualizerCanvas {
       margin: auto;
       flex-shrink: 0;
+      transition: width 260ms var(--ease-spring), height 260ms var(--ease-spring);
     }
     #canvasStage:fullscreen {
       width: 100vw;
@@ -121,7 +132,7 @@
       background-color: var(--bg-warm);
     }
     #canvasStage:fullscreen #canvasViewport {
-      max-height: calc(100vh - 2rem);
+      max-height: calc(100vh - 5rem);
       height: 100%;
     }
 
@@ -164,6 +175,14 @@
       background: var(--ink-charcoal);
       cursor: pointer;
       border: 2px solid var(--bg-warm);
+      transition: transform 240ms var(--ease-bounce), box-shadow 200ms ease;
+    }
+    input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.22);
+    }
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scale(1.36);
+      box-shadow: 0 0 0 4px rgba(141, 162, 181, 0.22);
     }
 
     input[type="range"]::-moz-range-thumb {
@@ -173,6 +192,13 @@
       background: var(--ink-charcoal);
       cursor: pointer;
       border: 2px solid var(--bg-warm);
+      transition: transform 240ms var(--ease-bounce), box-shadow 200ms ease;
+    }
+    input[type="range"]:hover::-moz-range-thumb {
+      transform: scale(1.22);
+    }
+    input[type="range"]:active::-moz-range-thumb {
+      transform: scale(1.36);
     }
 
     /* Vertical Graphic EQ Sliders */
@@ -194,9 +220,157 @@
       height: 12px;
     }
 
-    /* Flat segmented button active state */
+    /* Flat segmented button active state + bouncy tactile micro-motion */
     .btn-pill {
-      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 260ms var(--ease-bounce);
+    }
+    .btn-pill:hover {
+      transform: translateY(-1px);
+    }
+    .btn-pill:active {
+      transform: scale(0.93);
+    }
+
+    /* Bouncy feel for primary/action buttons, swatches & play button */
+    button:not(.win-btn):not(.preset-menu-item):not(.btn-pill) {
+      transition: transform 260ms var(--ease-bounce), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease, color 160ms ease;
+    }
+    button:not(.win-btn):not(.preset-menu-item):not(.btn-pill):active {
+      transform: scale(0.94);
+    }
+    #playPauseBtn:hover,
+    .bg-swatch:hover {
+      transform: scale(1.1);
+    }
+    #playPauseBtn:active,
+    .bg-swatch:active {
+      transform: scale(0.9);
+    }
+
+    /* Smooth bouncy popup animation for Preset Menu */
+    .preset-menu-panel {
+      transform-origin: bottom center;
+      opacity: 0;
+      transform: translateY(10px) scale(0.94);
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 200ms ease, transform 320ms var(--ease-bounce), visibility 0s linear 220ms;
+    }
+    .preset-menu-panel.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+      transition: opacity 180ms ease, transform 340ms var(--ease-bounce), visibility 0s linear 0s;
+    }
+
+    /* Bouncy pop-in for Render Overlay modal & expandable sections */
+    @keyframes springPopIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #renderOverlay:not(.hidden) > div {
+      animation: springPopIn 360ms var(--ease-bounce) both;
+    }
+    #bgImageControls:not(.hidden) {
+      animation: springPopIn 320ms var(--ease-bounce) both;
+    }
+
+    /* Subtle status pop feedback */
+    @keyframes statusBounce {
+      0% { transform: scale(0.95); }
+      55% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .status-pop {
+      animation: statusBounce 280ms var(--ease-bounce);
+    }
+
+    /* ==================== RESIZABLE GUI PANES & CARDS ==================== */
+    .pane-resizer-v {
+      width: 12px;
+      margin: 0 -2px;
+      cursor: col-resize;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      align-self: flex-start;
+      position: sticky;
+      top: 3.5rem;
+      height: calc(100vh - 4.5rem);
+      user-select: none;
+      touch-action: none;
+      z-index: 15;
+    }
+    @media (min-width: 1024px) {
+      .pane-resizer-v {
+        display: flex;
+      }
+    }
+    .pane-resizer-v::before {
+      content: "";
+      width: 3px;
+      height: 44px;
+      border-radius: 9999px;
+      background-color: var(--mist-border);
+      transition: background-color 160ms ease, height 240ms var(--ease-bounce), width 180ms ease;
+    }
+    .pane-resizer-v:hover::before,
+    .pane-resizer-v.is-dragging::before {
+      background-color: var(--accent-blue);
+      height: 76px;
+      width: 4px;
+    }
+
+    .pane-resizer-h {
+      height: 10px;
+      margin: -4px 0;
+      cursor: row-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+      z-index: 15;
+    }
+    .pane-resizer-h::before {
+      content: "";
+      height: 3px;
+      width: 44px;
+      border-radius: 9999px;
+      background-color: var(--mist-border);
+      transition: background-color 160ms ease, width 240ms var(--ease-bounce), height 180ms ease;
+    }
+    .pane-resizer-h:hover::before,
+    .pane-resizer-h.is-dragging::before {
+      background-color: var(--accent-blue);
+      width: 84px;
+      height: 4px;
+    }
+
+
+    body.is-resizing-gui {
+      user-select: none !important;
+    }
+    body.is-resizing-gui #visualizerCanvas {
+      transition: none !important;
+    }
+
+    @media (min-width: 1024px) {
+      #rightStudioPane {
+        width: var(--sidebar-w, 390px);
+        flex-shrink: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     .btn-pill.active {
@@ -299,6 +473,41 @@
       border-color: #8DA2B5 !important;
     }
 
+    /* Custom Minimalist Preset Dropdown Popup */
+    .preset-menu-panel {
+      background-color: #F7F6F2;
+      border: 1px solid #E5E9EC;
+      box-shadow: 0 12px 32px -6px rgba(18, 21, 26, 0.16), 0 4px 10px -2px rgba(18, 21, 26, 0.06);
+    }
+    [data-ui-theme="dark"] .preset-menu-panel {
+      background-color: #1A1E26;
+      border: 1px solid #2A303C;
+      box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+    }
+    .preset-menu-item {
+      transition: background-color 140ms ease, color 140ms ease, transform 240ms var(--ease-bounce);
+    }
+    .preset-menu-item:hover {
+      transform: translateX(3px);
+    }
+    .preset-menu-item:active {
+      transform: scale(0.97);
+    }
+    .preset-menu-item:hover {
+      background-color: #EFECE5;
+    }
+    [data-ui-theme="dark"] .preset-menu-item:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+    .preset-menu-item.active {
+      background-color: rgba(43, 48, 58, 0.09);
+      font-weight: 600;
+    }
+    [data-ui-theme="dark"] .preset-menu-item.active {
+      background-color: rgba(232, 236, 242, 0.12);
+      font-weight: 600;
+    }
+
     [data-ui-theme="dark"] #codecBadge {
       background-color: #222733 !important;
       color: #E8ECF2 !important;
@@ -319,6 +528,7 @@
   <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a" class="hidden" />
   <input id="logoInput" type="file" accept="image/png,image/svg+xml,image/webp" class="hidden" />
   <input id="bgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+  <input id="presetImportInput" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- ==================== UNIFIED TOP HEADER & CUSTOM TITLEBAR ==================== -->
   <header id="titlebar" class="sticky top-0 z-30 w-full h-12 border-b border-[#E5E9EC] bg-[#F7F6F2] pl-4 pr-2.5 flex items-center justify-between gap-4 select-none">
@@ -403,11 +613,11 @@
   </header>
 
   <!-- ==================== MAIN STUDIO ==================== -->
-  <main class="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+  <main id="studioMain" class="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 flex flex-col lg:flex-row gap-3 lg:gap-1.5 items-stretch lg:items-start">
 
     <!-- LEFT COLUMN: CANVAS PREVIEW STAGE & PLAYBACK BAR -->
-    <section class="lg:col-span-8 2xl:col-span-9 flex flex-col gap-3.5 lg:sticky lg:top-14">
-      <div id="canvasStage" class="w-full bg-[#EFECE5]/60 border border-[#E5E9EC] rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-center relative">
+    <section id="leftStudioPane" class="w-full lg:flex-1 lg:min-w-[360px] flex flex-col gap-2.5 lg:sticky lg:top-14">
+      <div id="canvasStage" class="w-full bg-[#EFECE5]/60 border border-[#E5E9EC] rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2 relative">
         <!-- Offline Render Progress Overlay -->
         <div id="renderOverlay" class="hidden absolute inset-0 z-20 rounded-2xl bg-[#1C2026]/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
           <div class="w-full max-w-sm bg-[#F7F6F2] text-[#2B303A] rounded-2xl p-5 border border-[#E5E9EC] flex flex-col gap-3">
@@ -425,35 +635,38 @@
           </div>
         </div>
 
-        <!-- Preview Zoom (3 Tingkat) & Fullscreen Toolbar -->
-        <div class="absolute top-3 right-3 z-10 inline-flex items-center gap-1 p-1 rounded-xl bg-[#F7F6F2]/90 border border-[#E5E9EC] backdrop-blur-sm">
-          <button data-zoom="1" class="zoom-btn btn-pill active px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1x (Fit)">1x</button>
-          <button data-zoom="1.5" class="zoom-btn btn-pill px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1.5x">1.5x</button>
-          <button data-zoom="2" class="zoom-btn btn-pill px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 2x">2x</button>
-          <span class="w-px h-4 bg-[#E5E9EC] mx-0.5"></span>
-          <button id="fullscreenBtn" class="p-1.5 rounded-lg text-[#2B303A] hover:bg-[#EFECE5] transition-colors cursor-pointer" title="Layar Penuh (Fullscreen)">
-            <svg id="fsEnterIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-              <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-            </svg>
-            <svg id="fsExitIcon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
-              <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Scrollable Zoom Viewport -->
-        <div id="canvasViewport">
+        <!-- Scrollable Zoom Viewport (100% bebas halangan) -->
+        <div id="canvasViewport" class="flex-1 min-h-0">
           <!-- High-Res Canvas -->
-          <canvas id="visualizerCanvas" width="1920" height="1080" class="max-w-full max-h-[74vh] w-auto h-auto rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] block touch-none cursor-default"></canvas>
+          <canvas id="visualizerCanvas" width="1920" height="1080" class="max-w-full max-h-[70vh] w-auto h-auto rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] block touch-none cursor-default"></canvas>
         </div>
 
-        <!-- Subtle Canvas Hint -->
-        <div class="hidden sm:flex items-center gap-2 absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#F7F6F2]/90 border border-[#E5E9EC] text-[0.6875rem] text-[#8DA2B5] pointer-events-none">
-          <span id="canvasHintText">Scroll untuk zoom • Ctrl + klik tahan geser untuk pan • Klik elemen untuk geser / resize</span>
+        <!-- Slim Utility Footer Bar (Hint + Zoom & Fullscreen di luar area kanvas) -->
+        <div class="w-full flex items-center justify-between gap-2 px-1 pt-0.5 select-none shrink-0">
+          <span id="canvasHintText" class="hidden sm:inline text-[0.6875rem] text-[#8DA2B5] truncate">
+            Scroll zoom • Ctrl + geser pan • Klik elemen geser / resize
+          </span>
+          <div class="inline-flex items-center gap-1 ml-auto p-0.5 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC]">
+            <button data-zoom="1" class="zoom-btn btn-pill active px-2 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1x (Fit)">1x</button>
+            <button data-zoom="1.5" class="zoom-btn btn-pill px-2 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1.5x">1.5x</button>
+            <button data-zoom="2" class="zoom-btn btn-pill px-2 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 2x">2x</button>
+            <span class="w-px h-3.5 bg-[#E5E9EC] mx-0.5"></span>
+            <button id="fullscreenBtn" class="p-1 rounded-lg text-[#2B303A] hover:bg-[#EFECE5] transition-colors cursor-pointer" title="Layar Penuh (Fullscreen)">
+              <svg id="fsEnterIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+              <svg id="fsExitIcon" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+                <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
+
+      <!-- Horizontal Resizer for Preview Stage Height -->
+      <div id="stageResizer" class="pane-resizer-h" title="Tarik untuk mengubah tinggi preview • Klik 2x untuk reset"></div>
 
       <!-- PLAYBACK BAR -->
       <div class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
@@ -462,11 +675,14 @@
           <svg id="pauseIcon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
 
-        <!-- Seek Bar & Timestamps -->
+        <!-- SoundCloud-Style Waveform Seek Bar & Timestamps -->
         <div class="flex-1 flex items-center gap-3 min-w-[180px]">
-          <span id="currentTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10 text-right">00:00</span>
-          <input id="seekSlider" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 cursor-pointer" />
-          <span id="totalTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10">00:00</span>
+          <span id="currentTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10 text-right shrink-0">00:00</span>
+          <div id="waveformSeekWrap" class="relative flex-1 h-10 flex items-center cursor-pointer select-none touch-none" title="Klik atau geser pada waveform untuk loncat ke bagian lagu">
+            <canvas id="waveformSeekCanvas" class="w-full h-full block"></canvas>
+            <div id="waveformHoverTip" class="hidden pointer-events-none absolute -top-6 -translate-x-1/2 px-1.5 py-0.5 rounded-md bg-[#2B303A] text-[#F7F6F2] text-[0.625rem] font-medium tabular-nums shadow-sm whitespace-nowrap z-20">00:00</div>
+          </div>
+          <span id="totalTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10 shrink-0">00:00</span>
         </div>
 
         <!-- Volume Control -->
@@ -489,10 +705,64 @@
           <span>Loop</span>
         </button>
       </div>
+
+      <!-- TEMPLATE / PRESET PICKER BAR (UNDER PREVIEW) -->
+      <div class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Template / Preset</span>
+          <div class="flex items-center gap-3">
+            <button id="exportPresetBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Export preset saat ini ke file .json">
+              Export JSON
+            </button>
+            <button id="importPresetBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Import preset dari file .json">
+              Import JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- Load / Delete Saved Preset (Custom Minimalist Upward Popup) -->
+          <div class="flex items-center gap-1.5">
+            <div id="presetDropdownWrap" class="relative flex-1 min-w-0">
+              <button id="presetTriggerBtn" type="button" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs font-medium text-[#2B303A] hover:border-[#8DA2B5] focus:outline-none focus:border-[#2B303A] transition-colors flex items-center justify-between gap-2 cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="presetTriggerSwatch" class="w-2.5 h-2.5 rounded-full border border-[#8DA2B5]/50 shrink-0 hidden"></span>
+                  <span id="presetTriggerLabel" class="truncate text-[#8DA2B5]">-- Pilih Preset --</span>
+                </span>
+                <svg id="presetTriggerChevron" class="w-3.5 h-3.5 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+
+              <!-- Floating Custom Popover Menu (opens upward neatly) -->
+              <div id="presetMenuPanel" class="preset-menu-panel absolute left-0 right-0 bottom-full mb-2 z-40 rounded-xl p-1.5 max-h-64 overflow-y-auto" role="listbox">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            <button id="loadPresetBtn" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors shrink-0 cursor-pointer" title="Terapkan preset terpilih">
+              Muat
+            </button>
+            <button id="deletePresetBtn" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs text-[#8DA2B5] hover:text-[#E06C75] hover:border-[#E06C75] transition-colors shrink-0 cursor-pointer" title="Hapus preset terpilih">
+              Hapus
+            </button>
+          </div>
+
+          <!-- Save New Preset -->
+          <div class="flex items-center gap-1.5">
+            <input id="presetNameInput" type="text" placeholder="Nama preset baru (mis. Lo-Fi Dark)..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
+            <button id="savePresetBtn" class="px-3.5 py-1.5 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity shrink-0 cursor-pointer">
+              Simpan
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
 
+    <!-- Vertical Resizer between Preview & Control Panel -->
+    <div id="colResizer" class="pane-resizer-v" title="Tarik untuk mengatur lebar panel • Klik 2x untuk reset"></div>
+
     <!-- RIGHT COLUMN: CONTROLS STUDIO -->
-    <aside class="lg:col-span-4 2xl:col-span-3 flex flex-col gap-3.5">
+    <aside id="rightStudioPane" class="w-full flex flex-col gap-3.5">
 
       <!-- Card 1: Audio & Logo -->
       <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
@@ -1002,11 +1272,13 @@
       loopPreview: false,
       fileName: '',
       audioFileObj: null,   // Original File object for offline decoding
+      seekPeaks: null,      // Float32Array normalized peaks for SoundCloud-style seek bar
 
       // UI Theme, Scale & Preview Zoom state
       uiDark: true,
       uiScale: 1.0,
       previewZoom: 1,
+      customStageH: null,
 
       // Offline Render state
       isRendering: false,
@@ -1022,7 +1294,10 @@
     const statusDot = document.getElementById('statusDot');
     const playIcon = document.getElementById('playIcon');
     const pauseIcon = document.getElementById('pauseIcon');
-    const seekSlider = document.getElementById('seekSlider');
+    const waveformSeekWrap = document.getElementById('waveformSeekWrap');
+    const waveformSeekCanvas = document.getElementById('waveformSeekCanvas');
+    const waveformSeekCtx = waveformSeekCanvas.getContext('2d');
+    const waveformHoverTip = document.getElementById('waveformHoverTip');
     const currentTimeEl = document.getElementById('currentTimeEl');
     const totalTimeEl = document.getElementById('totalTimeEl');
     const renderOverlay = document.getElementById('renderOverlay');
@@ -1144,6 +1419,8 @@
       state.hasAudio = true;
       state.fileName = file.name;
       state.audioFileObj = file;
+      state.seekPeaks = null;
+      extractSeekWaveformPeaks(file);
       const cleanName = file.name.replace(/\.[^/.]+$/, '');
       document.getElementById('audioSourceLabel').textContent = file.name;
 
@@ -2191,9 +2468,15 @@
       return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
     }
 
+    const statusBadge = document.getElementById('statusBadge');
     function updateStatus(text, dotColor = '#8DA2B5') {
       statusText.textContent = text;
       statusDot.style.backgroundColor = dotColor;
+      if (statusBadge) {
+        statusBadge.classList.remove('status-pop');
+        void statusBadge.offsetWidth;
+        statusBadge.classList.add('status-pop');
+      }
     }
 
     function syncPlayIcons() {
@@ -2202,13 +2485,15 @@
     }
 
     function updatePlaybackUI() {
+      let progress = 0;
       if (state.hasAudio) {
         const dur = htmlAudio.duration || 0;
         const cur = htmlAudio.currentTime || 0;
         currentTimeEl.textContent = formatTime(cur);
         totalTimeEl.textContent = formatTime(dur);
-        if (dur > 0) seekSlider.value = (cur / dur) * 100;
+        if (dur > 0) progress = Math.max(0, Math.min(1, cur / dur));
       }
+      drawSeekWaveform(progress);
     }
 
     // Audio Upload & Drag-and-Drop
@@ -2255,12 +2540,228 @@
 
     // Playback Controls
     document.getElementById('playPauseBtn').addEventListener('click', togglePlayPause);
-    seekSlider.addEventListener('input', (e) => {
-      const pct = parseFloat(e.target.value) / 100;
+    /* SoundCloud-Style Waveform Seek Bar Engine */
+    const seekWaveState = {
+      hoverPct: null,
+      isScrubbing: false,
+      decodeToken: 0,
+      cssW: 0,
+      cssH: 0,
+    };
+
+    async function extractSeekWaveformPeaks(file) {
+      const token = ++seekWaveState.decodeToken;
+      try {
+        initAudioContext();
+        const arrayBuf = await file.arrayBuffer();
+        const audioBuf = await audioCtx.decodeAudioData(arrayBuf.slice(0));
+        if (token !== seekWaveState.decodeToken) return;
+
+        const numPeaks = 220;
+        const peaks = new Float32Array(numPeaks);
+        const ch0 = audioBuf.getChannelData(0);
+        const ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
+        const totalLen = ch0.length;
+        const blockSize = Math.max(1, Math.floor(totalLen / numPeaks));
+        const stride = Math.max(1, Math.floor(blockSize / 64));
+
+        let maxPeak = 0.001;
+        for (let i = 0; i < numPeaks; i++) {
+          const start = i * blockSize;
+          const end = Math.min(totalLen, start + blockSize);
+          let sumSq = 0;
+          let count = 0;
+          for (let j = start; j < end; j += stride) {
+            const s = ch1 ? (ch0[j] + ch1[j]) * 0.5 : ch0[j];
+            sumSq += s * s;
+            count++;
+          }
+          const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+          peaks[i] = rms;
+          if (rms > maxPeak) maxPeak = rms;
+        }
+
+        // Normalize with gentle dynamic curve so quiet & loud sections look crisp like SoundCloud
+        for (let i = 0; i < numPeaks; i++) {
+          const norm = Math.pow(peaks[i] / maxPeak, 0.78);
+          peaks[i] = Math.max(0.08, Math.min(1, norm));
+        }
+
+        state.seekPeaks = peaks;
+      } catch (err) {
+        console.warn('Gagal decode waveform seek bar:', err);
+      }
+    }
+
+    function resizeSeekWaveformCanvas() {
+      if (!waveformSeekWrap || !waveformSeekCanvas) return;
+      const rect = waveformSeekWrap.getBoundingClientRect();
+      const w = Math.max(60, Math.round(rect.width));
+      const h = Math.max(24, Math.round(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (seekWaveState.cssW !== w || seekWaveState.cssH !== h || waveformSeekCanvas.width !== Math.round(w * dpr)) {
+        seekWaveState.cssW = w;
+        seekWaveState.cssH = h;
+        waveformSeekCanvas.width = Math.round(w * dpr);
+        waveformSeekCanvas.height = Math.round(h * dpr);
+        waveformSeekCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function drawSeekWaveform(progress) {
+      if (!waveformSeekCanvas || !waveformSeekCtx) return;
+      resizeSeekWaveformCanvas();
+      const w = seekWaveState.cssW;
+      const h = seekWaveState.cssH;
+      if (w <= 0 || h <= 0) return;
+
+      waveformSeekCtx.clearRect(0, 0, w, h);
+
+      const isDark = state.uiDark;
+      const playedColor = isDark ? '#E8ECF2' : '#2B303A';
+      const hoverColor  = isDark ? 'rgba(147, 165, 184, 0.72)' : 'rgba(141, 162, 181, 0.78)';
+      const idleColor   = isDark ? 'rgba(147, 165, 184, 0.26)' : 'rgba(43, 48, 58, 0.18)';
+
+      const barW = 2.5;
+      const gap = 1.8;
+      const step = barW + gap;
+      const barCount = Math.max(12, Math.floor((w + gap) / step));
+      const totalSpan = barCount * step - gap;
+      const offsetX = (w - totalSpan) * 0.5;
+
+      // SoundCloud classic split: ~66% upper bar, 1.5px hairline gap, ~28% mirrored reflection
+      const baselineY = Math.round(h * 0.68);
+      const maxTopH = Math.max(6, baselineY - 3);
+      const maxBotH = Math.max(3, h - baselineY - 3);
+
+      const peaks = state.seekPeaks;
+      const hoverPct = seekWaveState.hoverPct;
+
+      for (let i = 0; i < barCount; i++) {
+        const t = (i + 0.5) / barCount;
+        let amp = 0.16;
+        if (peaks && peaks.length) {
+          const fIdx = (i / barCount) * (peaks.length - 1);
+          const idx0 = Math.floor(fIdx);
+          const idx1 = Math.min(peaks.length - 1, idx0 + 1);
+          const frac = fIdx - idx0;
+          amp = peaks[idx0] * (1 - frac) + peaks[idx1] * frac;
+        } else {
+          // Subtle minimalist idle placeholder silhouette before audio is uploaded
+          amp = 0.16 + 0.22 * Math.abs(Math.sin(t * Math.PI * 5.5)) * Math.sin(t * Math.PI);
+        }
+
+        const x = offsetX + i * step;
+        const topH = Math.max(2, amp * maxTopH);
+        const botH = Math.max(1.5, amp * maxBotH);
+
+        // Determine bar state color (Played / Hover Preview / Unplayed)
+        let color = idleColor;
+        if (t <= progress) {
+          color = playedColor;
+        } else if (hoverPct !== null && t <= hoverPct) {
+          color = hoverColor;
+        }
+        // When hovering behind current playhead, softly tint the region right of hover
+        if (hoverPct !== null && hoverPct < progress && t > hoverPct && t <= progress) {
+          color = hoverColor;
+        }
+
+        // Upper main bar
+        waveformSeekCtx.fillStyle = color;
+        waveformSeekCtx.globalAlpha = 1;
+        waveformSeekCtx.beginPath();
+        waveformSeekCtx.roundRect(x, baselineY - topH, barW, topH, 1.25);
+        waveformSeekCtx.fill();
+
+        // Lower SoundCloud-style soft reflection
+        waveformSeekCtx.globalAlpha = 0.34;
+        waveformSeekCtx.beginPath();
+        waveformSeekCtx.roundRect(x, baselineY + 1.5, barW, botH, 1.25);
+        waveformSeekCtx.fill();
+      }
+
+      // Subtle vertical hover playhead line
+      if (hoverPct !== null) {
+        const hx = Math.max(1, Math.min(w - 1, hoverPct * w));
+        waveformSeekCtx.globalAlpha = 0.75;
+        waveformSeekCtx.fillStyle = playedColor;
+        waveformSeekCtx.fillRect(hx - 0.5, 2, 1, h - 4);
+      }
+
+      waveformSeekCtx.globalAlpha = 1;
+    }
+
+    function getSeekPctFromEvent(e) {
+      const rect = waveformSeekWrap.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    }
+
+    function updateWaveformHoverTip(pct) {
+      if (pct === null || !state.hasAudio || !htmlAudio.duration) {
+        waveformHoverTip.classList.add('hidden');
+        return;
+      }
+      waveformHoverTip.classList.remove('hidden');
+      waveformHoverTip.textContent = formatTime(pct * htmlAudio.duration);
+      const clampedLeft = Math.max(6, Math.min(94, pct * 100));
+      waveformHoverTip.style.left = `${clampedLeft}%`;
+    }
+
+    function applySeekPct(pct) {
       if (state.hasAudio && htmlAudio.duration > 0) {
         htmlAudio.currentTime = pct * htmlAudio.duration;
+        currentTimeEl.textContent = formatTime(htmlAudio.currentTime);
+        drawSeekWaveform(pct);
+      }
+    }
+
+    waveformSeekWrap.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (!state.hasAudio) {
+        document.getElementById('audioInput').click();
+        return;
+      }
+      e.preventDefault();
+      seekWaveState.isScrubbing = true;
+      const pct = getSeekPctFromEvent(e);
+      seekWaveState.hoverPct = pct;
+      updateWaveformHoverTip(pct);
+      applySeekPct(pct);
+      try { waveformSeekWrap.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    waveformSeekWrap.addEventListener('pointermove', (e) => {
+      const pct = getSeekPctFromEvent(e);
+      seekWaveState.hoverPct = pct;
+      updateWaveformHoverTip(pct);
+      if (seekWaveState.isScrubbing) {
+        applySeekPct(pct);
       }
     });
+
+    function endWaveformScrub(e) {
+      if (!seekWaveState.isScrubbing) return;
+      seekWaveState.isScrubbing = false;
+      try { waveformSeekWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    waveformSeekWrap.addEventListener('pointerup', endWaveformScrub);
+    waveformSeekWrap.addEventListener('pointercancel', endWaveformScrub);
+
+    waveformSeekWrap.addEventListener('pointerleave', () => {
+      if (!seekWaveState.isScrubbing) {
+        seekWaveState.hoverPct = null;
+        updateWaveformHoverTip(null);
+      }
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        const dur = htmlAudio.duration || 0;
+        const pct = (state.hasAudio && dur > 0) ? (htmlAudio.currentTime / dur) : 0;
+        drawSeekWaveform(pct);
+      }).observe(waveformSeekWrap);
+    }
     document.getElementById('volumeSlider').addEventListener('input', (e) => {
       if (masterGain) masterGain.gain.value = parseFloat(e.target.value);
     });
@@ -2846,7 +3347,8 @@
     function applyPreviewZoom(zoomLevel) {
       state.previewZoom = zoomLevel;
       const isFS = document.fullscreenElement === canvasStage;
-      const maxH = isFS ? (window.innerHeight - 40) : Math.round(window.innerHeight * 0.74);
+      const customH = (!isFS && state.customStageH) ? Math.max(160, state.customStageH - 64) : null;
+      const maxH = isFS ? (window.innerHeight - 84) : (customH || Math.round(window.innerHeight * 0.70));
       const maxW = Math.max(240, canvasViewport.clientWidth - 4);
       const aspect = canvas.width / canvas.height;
 
@@ -2862,7 +3364,7 @@
         canvas.style.width = '';
         canvas.style.height = '';
         canvas.style.maxWidth = '100%';
-        canvas.style.maxHeight = isFS ? 'calc(100vh - 2.5rem)' : '74vh';
+        canvas.style.maxHeight = isFS ? 'calc(100vh - 5.25rem)' : (customH ? `${customH}px` : '70vh');
       } else {
         canvas.style.maxWidth = 'none';
         canvas.style.maxHeight = 'none';
@@ -3025,6 +3527,727 @@
       _origApplyRes();
       applyPreviewZoom(state.previewZoom);
     };
+
+    /* ========================================================================
+       6. TEMPLATE / PRESET MANAGER (LOCALSTORAGE + JSON EXPORT/IMPORT)
+       ======================================================================== */
+    const PRESETS_STORAGE_KEY = 'kumori_visualizer_presets_v1';
+
+    const BUILTIN_PRESETS = {
+      'Kumori Classic (Warm)': {
+        version: 1,
+        style: 'bars',
+        ratio: '16:9',
+        resolution: 1080,
+        fps: 30,
+        videoBitrate: 8_000_000,
+        audioBitrate: 192_000,
+        darkCanvas: false,
+        bgColor: '#F7F6F2',
+        bgBlur: 0,
+        bgDim: 30,
+        sensitivity: 1.0,
+        smoothing: 0.80,
+        minFreq: 40,
+        maxFreq: 8000,
+        eqBands: [1.0, 1.0, 1.0, 1.0, 1.0],
+        waveWidth: 64,
+        waveThickness: 1.0,
+        customColors: {
+          title: null, artist: null, tag: null, visualizer: null, progress: null, logo: null,
+          motif1: null, motif2: null, motif3: null, motif4: null,
+        },
+        layout: {
+          logo:       { x: 0.5,  y: 0.25, scale: 0.95 },
+          title:      { x: 0.5,  y: 0.43, scale: 1.0 },
+          tag:        { x: 0.5,  y: 0.90, scale: 1.0 },
+          visualizer: { x: 0.5,  y: 0.64, scale: 1.0 },
+          progress:   { x: 0.5,  y: 0.81, scale: 1.0 },
+          motif1:     { x: 0.11, y: 0.20, scale: 1.0 },
+          motif2:     { x: 0.10, y: 0.78, scale: 1.0 },
+          motif3:     { x: 0.89, y: 0.24, scale: 1.0 },
+          motif4:     { x: 0.90, y: 0.80, scale: 1.0 },
+        },
+        visible: {
+          logo: true, title: true, tag: true, visualizer: true, progress: true,
+          motif1: true, motif2: true, motif3: true, motif4: true,
+        },
+      },
+
+      'Midnight Rain (Lo-Fi Wave)': {
+        version: 1,
+        style: 'wave',
+        ratio: '16:9',
+        resolution: 1080,
+        fps: 30,
+        videoBitrate: 8_000_000,
+        audioBitrate: 192_000,
+        darkCanvas: true,
+        bgColor: '#131722',
+        bgBlur: 0,
+        bgDim: 30,
+        sensitivity: 1.2,
+        smoothing: 0.86,
+        minFreq: 30,
+        maxFreq: 6000,
+        eqBands: [1.5, 1.3, 0.95, 0.8, 0.6],
+        waveWidth: 74,
+        waveThickness: 1.2,
+        customColors: {
+          title: '#E8EEF7', artist: '#7AA2F7', tag: '#6B7C99', visualizer: '#7AA2F7', progress: '#9ECE6A', logo: '#E8EEF7',
+          motif1: '#3B4A6B', motif2: '#7AA2F7', motif3: '#3B4A6B', motif4: '#7AA2F7',
+        },
+        layout: {
+          logo:       { x: 0.5,  y: 0.24, scale: 0.9 },
+          title:      { x: 0.5,  y: 0.42, scale: 1.05 },
+          tag:        { x: 0.5,  y: 0.91, scale: 0.95 },
+          visualizer: { x: 0.5,  y: 0.65, scale: 1.1 },
+          progress:   { x: 0.5,  y: 0.83, scale: 1.0 },
+          motif1:     { x: 0.12, y: 0.22, scale: 1.1 },
+          motif2:     { x: 0.12, y: 0.78, scale: 0.9 },
+          motif3:     { x: 0.88, y: 0.22, scale: 0.9 },
+          motif4:     { x: 0.88, y: 0.78, scale: 1.1 },
+        },
+        visible: {
+          logo: true, title: true, tag: true, visualizer: true, progress: true,
+          motif1: true, motif2: true, motif3: true, motif4: true,
+        },
+      },
+
+      'Kyoto Sakura (Orbit Halo)': {
+        version: 1,
+        style: 'circle',
+        ratio: '16:9',
+        resolution: 1080,
+        fps: 30,
+        videoBitrate: 8_000_000,
+        audioBitrate: 192_000,
+        darkCanvas: false,
+        bgColor: '#FAF0F2',
+        bgBlur: 0,
+        bgDim: 25,
+        sensitivity: 1.1,
+        smoothing: 0.82,
+        minFreq: 60,
+        maxFreq: 10000,
+        eqBands: [0.85, 1.05, 1.45, 1.3, 1.05],
+        waveWidth: 60,
+        waveThickness: 1.0,
+        customColors: {
+          title: '#3A2630', artist: '#C46D85', tag: '#B37B8B', visualizer: '#D4768E', progress: '#3A2630', logo: '#3A2630',
+          motif1: '#E5B8C4', motif2: '#D4768E', motif3: '#E5B8C4', motif4: '#D4768E',
+        },
+        layout: {
+          logo:       { x: 0.5,  y: 0.36, scale: 0.95 },
+          title:      { x: 0.5,  y: 0.72, scale: 1.0 },
+          tag:        { x: 0.5,  y: 0.91, scale: 0.95 },
+          visualizer: { x: 0.5,  y: 0.36, scale: 1.05 },
+          progress:   { x: 0.5,  y: 0.84, scale: 0.95 },
+          motif1:     { x: 0.14, y: 0.36, scale: 1.0 },
+          motif2:     { x: 0.14, y: 0.72, scale: 0.85 },
+          motif3:     { x: 0.86, y: 0.36, scale: 1.0 },
+          motif4:     { x: 0.86, y: 0.72, scale: 0.85 },
+        },
+        visible: {
+          logo: true, title: true, tag: true, visualizer: true, progress: true,
+          motif1: true, motif2: false, motif3: true, motif4: false,
+        },
+      },
+
+      'Matcha Zen (Washi Minimal)': {
+        version: 1,
+        style: 'bars',
+        ratio: '16:9',
+        resolution: 1080,
+        fps: 30,
+        videoBitrate: 8_000_000,
+        audioBitrate: 192_000,
+        darkCanvas: false,
+        bgColor: '#EDF2EB',
+        bgBlur: 0,
+        bgDim: 25,
+        sensitivity: 0.95,
+        smoothing: 0.85,
+        minFreq: 40,
+        maxFreq: 7000,
+        eqBands: [1.1, 1.25, 1.15, 0.85, 0.7],
+        waveWidth: 72,
+        waveThickness: 1.4,
+        customColors: {
+          title: '#213328', artist: '#5B7A65', tag: '#6E8C75', visualizer: '#3B5E47', progress: '#213328', logo: '#213328',
+          motif1: '#A8BFA9', motif2: '#5B7A65', motif3: '#A8BFA9', motif4: '#5B7A65',
+        },
+        layout: {
+          logo:       { x: 0.5,  y: 0.21, scale: 0.85 },
+          title:      { x: 0.5,  y: 0.37, scale: 1.05 },
+          tag:        { x: 0.5,  y: 0.90, scale: 0.95 },
+          visualizer: { x: 0.5,  y: 0.62, scale: 1.0 },
+          progress:   { x: 0.5,  y: 0.81, scale: 1.1 },
+          motif1:     { x: 0.12, y: 0.21, scale: 1.05 },
+          motif2:     { x: 0.12, y: 0.81, scale: 0.9 },
+          motif3:     { x: 0.88, y: 0.21, scale: 1.05 },
+          motif4:     { x: 0.88, y: 0.81, scale: 0.9 },
+        },
+        visible: {
+          logo: true, title: true, tag: true, visualizer: true, progress: true,
+          motif1: true, motif2: false, motif3: true, motif4: false,
+        },
+      },
+
+      'Neon Tokyo (Cyber Synth)': {
+        version: 1,
+        style: 'bars',
+        ratio: '16:9',
+        resolution: 1080,
+        fps: 60,
+        videoBitrate: 15_000_000,
+        audioBitrate: 256_000,
+        darkCanvas: true,
+        bgColor: '#0B0D17',
+        bgBlur: 0,
+        bgDim: 30,
+        sensitivity: 1.4,
+        smoothing: 0.58,
+        minFreq: 20,
+        maxFreq: 16000,
+        eqBands: [1.6, 1.2, 0.75, 1.2, 1.6],
+        waveWidth: 78,
+        waveThickness: 0.9,
+        customColors: {
+          title: '#F8FAFC', artist: '#F472B6', tag: '#38BDF8', visualizer: '#38BDF8', progress: '#F472B6', logo: '#F472B6',
+          motif1: '#38BDF8', motif2: '#F472B6', motif3: '#F472B6', motif4: '#38BDF8',
+        },
+        layout: {
+          logo:       { x: 0.5,  y: 0.23, scale: 0.95 },
+          title:      { x: 0.5,  y: 0.40, scale: 1.05 },
+          tag:        { x: 0.5,  y: 0.91, scale: 1.0 },
+          visualizer: { x: 0.5,  y: 0.64, scale: 1.1 },
+          progress:   { x: 0.5,  y: 0.82, scale: 1.15 },
+          motif1:     { x: 0.10, y: 0.20, scale: 1.1 },
+          motif2:     { x: 0.10, y: 0.79, scale: 1.1 },
+          motif3:     { x: 0.90, y: 0.20, scale: 1.1 },
+          motif4:     { x: 0.90, y: 0.79, scale: 1.1 },
+        },
+        visible: {
+          logo: true, title: true, tag: true, visualizer: true, progress: true,
+          motif1: true, motif2: true, motif3: true, motif4: true,
+        },
+      },
+    };
+
+    const presetNameInput = document.getElementById('presetNameInput');
+    const presetDropdownWrap = document.getElementById('presetDropdownWrap');
+    const presetTriggerBtn = document.getElementById('presetTriggerBtn');
+    const presetTriggerLabel = document.getElementById('presetTriggerLabel');
+    const presetTriggerSwatch = document.getElementById('presetTriggerSwatch');
+    const presetTriggerChevron = document.getElementById('presetTriggerChevron');
+    const presetMenuPanel = document.getElementById('presetMenuPanel');
+    const presetImportInput = document.getElementById('presetImportInput');
+    let selectedPresetVal = '';
+    let presetMenuOpen = false;
+
+    function getSavedPresets() {
+      try {
+        const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function setSavedPresets(obj) {
+      try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(obj));
+      } catch (err) {
+        console.error('Gagal menyimpan preset:', err);
+      }
+    }
+
+    function captureCurrentPreset() {
+      return {
+        version: 1,
+        style: state.style,
+        ratio: state.ratio,
+        resolution: state.resolution,
+        fps: state.fps,
+        videoBitrate: state.videoBitrate,
+        audioBitrate: state.audioBitrate,
+        darkCanvas: state.darkCanvas,
+        bgColor: state.bgColor,
+        bgBlur: state.bgBlur,
+        bgDim: state.bgDim,
+        sensitivity: state.sensitivity,
+        smoothing: state.smoothing,
+        minFreq: state.minFreq,
+        maxFreq: state.maxFreq,
+        eqBands: [...state.eqBands],
+        waveWidth: state.waveWidth,
+        waveThickness: state.waveThickness,
+        songTitle: state.songTitle,
+        artistName: state.artistName,
+        handle: state.handle,
+        customColors: { ...state.customColors },
+        layout: JSON.parse(JSON.stringify(state.layout)),
+        visible: { ...state.visible },
+      };
+    }
+
+    function applyPresetData(data, label = 'Preset') {
+      if (!data || typeof data !== 'object') return;
+
+      // Style, Ratio, Resolution, FPS, Bitrates
+      if (data.style) state.style = data.style;
+      if (data.ratio) state.ratio = data.ratio;
+      if (data.resolution) state.resolution = Number(data.resolution) || 1080;
+      if (data.fps) state.fps = Math.min(60, Number(data.fps) || 30);
+      if (data.videoBitrate) state.videoBitrate = Number(data.videoBitrate) || 8_000_000;
+      if (data.audioBitrate) state.audioBitrate = Number(data.audioBitrate) || 192_000;
+
+      // Canvas & Background
+      if (typeof data.darkCanvas === 'boolean') state.darkCanvas = data.darkCanvas;
+      if (data.bgColor) state.bgColor = data.bgColor;
+      if (typeof data.bgBlur === 'number') state.bgBlur = data.bgBlur;
+      if (typeof data.bgDim === 'number') state.bgDim = data.bgDim;
+
+      // Frequency, EQ, Smoothing & Gain
+      if (typeof data.sensitivity === 'number') state.sensitivity = data.sensitivity;
+      if (typeof data.smoothing === 'number') state.smoothing = data.smoothing;
+      if (typeof data.minFreq === 'number') state.minFreq = data.minFreq;
+      if (typeof data.maxFreq === 'number') state.maxFreq = data.maxFreq;
+      if (Array.isArray(data.eqBands) && data.eqBands.length === 5) {
+        state.eqBands = data.eqBands.map(Number);
+      }
+      if (typeof data.waveWidth === 'number') state.waveWidth = data.waveWidth;
+      if (typeof data.waveThickness === 'number') state.waveThickness = data.waveThickness;
+
+      // Texts
+      if (typeof data.songTitle === 'string') state.songTitle = data.songTitle;
+      if (typeof data.artistName === 'string') state.artistName = data.artistName;
+      if (typeof data.handle === 'string') state.handle = data.handle;
+
+      // Colors, Layout & Visibility
+      if (data.customColors && typeof data.customColors === 'object') {
+        Object.keys(state.customColors).forEach((k) => {
+          state.customColors[k] = data.customColors[k] || null;
+        });
+      }
+      if (data.layout && typeof data.layout === 'object') {
+        Object.keys(state.layout).forEach((k) => {
+          if (data.layout[k]) {
+            state.layout[k] = {
+              x: Number(data.layout[k].x ?? state.layout[k].x),
+              y: Number(data.layout[k].y ?? state.layout[k].y),
+              scale: Number(data.layout[k].scale ?? state.layout[k].scale),
+            };
+          }
+        });
+      }
+      if (data.visible && typeof data.visible === 'object') {
+        Object.keys(state.visible).forEach((k) => {
+          if (typeof data.visible[k] === 'boolean') state.visible[k] = data.visible[k];
+        });
+      }
+
+      // Sync All UI Controls
+      applyCanvasResolution();
+      syncForegroundBtn();
+      bgColorPicker.value = state.bgColor;
+      document.getElementById('bgBlurSlider').value = state.bgBlur;
+      document.getElementById('bgBlurVal').textContent = `${state.bgBlur} px`;
+      document.getElementById('bgDimSlider').value = state.bgDim;
+      document.getElementById('bgDimVal').textContent = `${state.bgDim}%`;
+
+      document.getElementById('songTitleInput').value = state.songTitle;
+      document.getElementById('artistInput').value = state.artistName;
+      document.getElementById('tagInput').value = state.handle;
+
+      document.querySelectorAll('.style-btn').forEach(b => b.classList.toggle('active', b.dataset.style === state.style));
+      document.querySelectorAll('.ratio-btn').forEach(b => b.classList.toggle('active', b.dataset.ratio === state.ratio));
+      document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.res, 10) === state.resolution));
+      document.querySelectorAll('.fps-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.fps, 10) === state.fps));
+      videoBitrateSelect.value = String(state.videoBitrate);
+      document.getElementById('audioBitrateSelect').value = String(state.audioBitrate);
+
+      document.getElementById('waveWidthSlider').value = state.waveWidth;
+      document.getElementById('waveWidthVal').textContent = `${state.waveWidth}%`;
+      document.getElementById('waveThickSlider').value = state.waveThickness;
+      document.getElementById('waveThickVal').textContent = `${state.waveThickness.toFixed(1)}x`;
+
+      document.getElementById('sensSlider').value = state.sensitivity;
+      document.getElementById('sensValue').textContent = `${state.sensitivity.toFixed(1)}x`;
+      document.getElementById('smoothSlider').value = state.smoothing;
+      document.getElementById('smoothVal').textContent = state.smoothing.toFixed(2);
+      if (analyser) analyser.smoothingTimeConstant = state.smoothing;
+
+      document.querySelectorAll('.freq-preset').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.min, 10) === state.minFreq && parseInt(b.dataset.max, 10) === state.maxFreq);
+      });
+      updateFreqUI();
+
+      document.querySelectorAll('.eq-preset').forEach(b => {
+        b.classList.toggle('active', b.dataset.eq === state.eqBands.join(','));
+      });
+      syncEqUI();
+
+      // Sync Color Inputs
+      const fallbackColors = {
+        title: '#2B303A', artist: '#8DA2B5', tag: '#8DA2B5',
+        visualizer: '#2B303A', progress: '#2B303A', logo: '#2B303A',
+        motif1: '#8DA2B5', motif2: '#8DA2B5', motif3: '#8DA2B5', motif4: '#8DA2B5',
+      };
+      COLOR_BINDINGS.forEach(([inputId, key]) => {
+        const inp = document.getElementById(inputId);
+        if (inp) inp.value = state.customColors[key] || fallbackColors[key];
+      });
+
+      syncElementControlUI(state.activeControlEl);
+      updateStatus(`Preset diterapkan: ${label}`, '#2B303A');
+    }
+
+    function resolvePresetByValue(val) {
+      if (!val) return null;
+      if (val.startsWith('builtin:')) {
+        const name = val.slice('builtin:'.length);
+        return BUILTIN_PRESETS[name] ? { name, data: BUILTIN_PRESETS[name], isBuiltin: true } : null;
+      }
+      if (val.startsWith('user:')) {
+        const name = val.slice('user:'.length);
+        const presets = getSavedPresets();
+        return presets[name] ? { name, data: presets[name], isBuiltin: false } : null;
+      }
+      return null;
+    }
+
+    function setPresetMenuOpen(open) {
+      presetMenuOpen = open;
+      presetMenuPanel.classList.toggle('is-open', open);
+      presetTriggerBtn.setAttribute('aria-expanded', String(open));
+      presetTriggerChevron.style.transform = open ? 'rotate(180deg)' : '';
+    }
+
+    function syncPresetTrigger() {
+      const resolved = resolvePresetByValue(selectedPresetVal);
+      if (!resolved) {
+        presetTriggerLabel.textContent = '-- Pilih Preset --';
+        presetTriggerLabel.classList.add('text-[#8DA2B5]');
+        presetTriggerSwatch.classList.add('hidden');
+      } else {
+        presetTriggerLabel.textContent = resolved.name;
+        presetTriggerLabel.classList.remove('text-[#8DA2B5]');
+        const bg = resolved.data.bgColor || '#F7F6F2';
+        const acc = (resolved.data.customColors && resolved.data.customColors.visualizer) || (resolved.data.darkCanvas ? '#E8ECF2' : '#2B303A');
+        presetTriggerSwatch.style.background = `linear-gradient(135deg, ${bg} 50%, ${acc} 50%)`;
+        presetTriggerSwatch.classList.remove('hidden');
+      }
+    }
+
+    function buildPresetMenuItem(val, name, data) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      const isActive = val === selectedPresetVal;
+      btn.setAttribute('aria-selected', String(isActive));
+      btn.className = `preset-menu-item w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#2B303A] flex items-center justify-between gap-2 cursor-pointer${isActive ? ' active' : ''}`;
+
+      const bg = (data && data.bgColor) || '#F7F6F2';
+      const acc = (data && data.customColors && data.customColors.visualizer) || (data && data.darkCanvas ? '#E8ECF2' : '#2B303A');
+      const styleTag = data && data.style === 'circle' ? 'Circle' : (data && data.style === 'wave' ? 'Wave' : 'Bars');
+
+      btn.innerHTML = `
+        <span class="flex items-center gap-2 min-w-0">
+          <span class="w-3 h-3 rounded-full border border-[#8DA2B5]/50 shrink-0" style="background: linear-gradient(135deg, ${bg} 50%, ${acc} 50%);"></span>
+          <span class="truncate">${name}</span>
+        </span>
+        <span class="flex items-center gap-1.5 shrink-0">
+          <span class="text-[0.625rem] text-[#8DA2B5] px-1.5 py-0.5 rounded bg-[#EFECE5]/60">${styleTag}</span>
+          ${isActive ? '<svg class="w-3.5 h-3.5 text-[#2B303A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+        </span>
+      `;
+
+      btn.addEventListener('click', () => {
+        selectedPresetVal = val;
+        refreshPresetDropdown(val);
+        applyPresetData(data, name);
+        setPresetMenuOpen(false);
+      });
+      return btn;
+    }
+
+    function refreshPresetDropdown(selectedVal = selectedPresetVal) {
+      selectedPresetVal = selectedVal || '';
+      const presets = getSavedPresets();
+      const userNames = Object.keys(presets).sort((a, b) => a.localeCompare(b));
+      presetMenuPanel.innerHTML = '';
+
+      // Group 1: Built-in Presets
+      const hdrBuiltin = document.createElement('div');
+      hdrBuiltin.className = 'px-2.5 pt-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[#8DA2B5]';
+      hdrBuiltin.textContent = 'Preset Bawaan (5)';
+      presetMenuPanel.appendChild(hdrBuiltin);
+
+      Object.keys(BUILTIN_PRESETS).forEach((name) => {
+        presetMenuPanel.appendChild(buildPresetMenuItem(`builtin:${name}`, name, BUILTIN_PRESETS[name]));
+      });
+
+      // Group 2: User Saved Presets
+      if (userNames.length > 0) {
+        const divLine = document.createElement('div');
+        divLine.className = 'my-1.5 border-t border-[#E5E9EC]';
+        presetMenuPanel.appendChild(divLine);
+
+        const hdrUser = document.createElement('div');
+        hdrUser.className = 'px-2.5 pt-0.5 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[#8DA2B5]';
+        hdrUser.textContent = `Preset Tersimpan (${userNames.length})`;
+        presetMenuPanel.appendChild(hdrUser);
+
+        userNames.forEach((name) => {
+          presetMenuPanel.appendChild(buildPresetMenuItem(`user:${name}`, name, presets[name]));
+        });
+      }
+
+      syncPresetTrigger();
+    }
+
+    presetTriggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setPresetMenuOpen(!presetMenuOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (presetMenuOpen && !presetDropdownWrap.contains(e.target)) {
+        setPresetMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && presetMenuOpen) {
+        setPresetMenuOpen(false);
+      }
+    });
+
+    document.getElementById('savePresetBtn').addEventListener('click', () => {
+      const selected = resolvePresetByValue(selectedPresetVal);
+      const name = (presetNameInput.value || '').trim() || (selected && !selected.isBuiltin ? selected.name : '');
+      if (!name) {
+        updateStatus('Isi nama preset terlebih dahulu', '#E06C75');
+        presetNameInput.focus();
+        return;
+      }
+      const presets = getSavedPresets();
+      presets[name] = captureCurrentPreset();
+      setSavedPresets(presets);
+      refreshPresetDropdown(`user:${name}`);
+      presetNameInput.value = '';
+      updateStatus(`Preset "${name}" tersimpan`, '#2B303A');
+    });
+
+    document.getElementById('loadPresetBtn').addEventListener('click', () => {
+      const resolved = resolvePresetByValue(selectedPresetVal);
+      if (!resolved) {
+        setPresetMenuOpen(true);
+        updateStatus('Pilih preset yang ingin dimuat', '#8DA2B5');
+        return;
+      }
+      applyPresetData(resolved.data, resolved.name);
+    });
+
+    document.getElementById('deletePresetBtn').addEventListener('click', () => {
+      const resolved = resolvePresetByValue(selectedPresetVal);
+      if (!resolved) {
+        updateStatus('Pilih preset yang ingin dihapus', '#8DA2B5');
+        return;
+      }
+      if (resolved.isBuiltin) {
+        updateStatus('Preset bawaan tidak bisa dihapus', '#E06C75');
+        return;
+      }
+      const presets = getSavedPresets();
+      delete presets[resolved.name];
+      setSavedPresets(presets);
+      refreshPresetDropdown('');
+      updateStatus(`Preset "${resolved.name}" dihapus`, '#8DA2B5');
+    });
+
+    document.getElementById('exportPresetBtn').addEventListener('click', () => {
+      const selRes = resolvePresetByValue(selectedPresetVal);
+      const name = (presetNameInput.value || (selRes ? selRes.name : '') || 'kumori_preset').trim();
+      const safeName = name.replace(/[^a-zA-Z0-9_\-]+/g, '_');
+      const payload = { name, ...captureCurrentPreset() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeName}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      updateStatus(`Preset diekspor ke ${safeName}.json`, '#2B303A');
+    });
+
+    document.getElementById('importPresetBtn').addEventListener('click', () => {
+      presetImportInput.click();
+    });
+
+    presetImportInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const name = (data.name || file.name.replace(/\.json$/i, '')).trim();
+        const presets = getSavedPresets();
+        presets[name] = data;
+        setSavedPresets(presets);
+        refreshPresetDropdown(`user:${name}`);
+        applyPresetData(data, name);
+      } catch (err) {
+        console.error(err);
+        updateStatus('File preset JSON tidak valid', '#E06C75');
+      } finally {
+        presetImportInput.value = '';
+      }
+    });
+
+    refreshPresetDropdown();
+
+    /* ========================================================================
+       7. RESIZABLE GUI PANES & CARDS (SPLITTER + PER-CARD HEIGHT + PERSIST)
+       ======================================================================== */
+    (function setupResizableGUI() {
+      const PANE_KEY = 'kumori_gui_sizes_v1';
+      const studioMain = document.getElementById('studioMain');
+      const colResizer = document.getElementById('colResizer');
+      const stageResizer = document.getElementById('stageResizer');
+      const rightPane = document.getElementById('rightStudioPane');
+
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(PANE_KEY) || '{}') || {};
+      } catch (_) { saved = {}; }
+
+      function persistSizes() {
+        try { localStorage.setItem(PANE_KEY, JSON.stringify(saved)); } catch (_) {}
+      }
+
+      // Apply saved sidebar width
+      function applySidebarWidth(px) {
+        if (!px) {
+          document.documentElement.style.removeProperty('--sidebar-w');
+          delete saved.sidebarW;
+        } else {
+          const maxW = Math.min(720, Math.round(window.innerWidth * 0.55));
+          const clamped = Math.max(280, Math.min(maxW, Math.round(px)));
+          document.documentElement.style.setProperty('--sidebar-w', `${clamped}px`);
+          saved.sidebarW = clamped;
+        }
+        persistSizes();
+        applyPreviewZoom(state.previewZoom);
+      }
+
+      // Apply saved preview stage height
+      function applyStageHeight(px) {
+        if (!px) {
+          state.customStageH = null;
+          canvasStage.style.height = '';
+          canvasViewport.style.maxHeight = '';
+          delete saved.stageH;
+        } else {
+          const maxH = Math.round(window.innerHeight * 0.86);
+          const clamped = Math.max(220, Math.min(maxH, Math.round(px)));
+          state.customStageH = clamped;
+          canvasStage.style.height = `${clamped}px`;
+          canvasViewport.style.maxHeight = `${Math.max(160, clamped - 60)}px`;
+          saved.stageH = clamped;
+        }
+        persistSizes();
+        applyPreviewZoom(state.previewZoom);
+      }
+
+      if (saved.sidebarW) applySidebarWidth(saved.sidebarW);
+      if (saved.stageH) applyStageHeight(saved.stageH);
+
+      // 1) Main Vertical Column Resizer (Left Preview <-> Right Controls)
+      if (colResizer && rightPane) {
+        let draggingCol = false;
+        let startX = 0;
+        let startW = 390;
+
+        colResizer.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          draggingCol = true;
+          startX = e.clientX;
+          startW = rightPane.getBoundingClientRect().width;
+          colResizer.classList.add('is-dragging');
+          document.body.classList.add('is-resizing-gui');
+          document.body.style.cursor = 'col-resize';
+          try { colResizer.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        colResizer.addEventListener('pointermove', (e) => {
+          if (!draggingCol) return;
+          const dx = startX - e.clientX; // dragging left widens right sidebar
+          applySidebarWidth(startW + dx);
+        });
+
+        function endColDrag(e) {
+          if (!draggingCol) return;
+          draggingCol = false;
+          colResizer.classList.remove('is-dragging');
+          document.body.classList.remove('is-resizing-gui');
+          document.body.style.cursor = '';
+          try { colResizer.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        colResizer.addEventListener('pointerup', endColDrag);
+        colResizer.addEventListener('pointercancel', endColDrag);
+        colResizer.addEventListener('dblclick', () => {
+          applySidebarWidth(null);
+          updateStatus('Lebar panel direset ke default', '#8DA2B5');
+        });
+      }
+
+      // 2) Preview Stage Horizontal Resizer (Up / Down)
+      if (stageResizer) {
+        let draggingStage = false;
+        let startY = 0;
+        let startH = 0;
+
+        stageResizer.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          draggingStage = true;
+          startY = e.clientY;
+          startH = canvasStage.getBoundingClientRect().height;
+          stageResizer.classList.add('is-dragging');
+          document.body.classList.add('is-resizing-gui');
+          document.body.style.cursor = 'row-resize';
+          try { stageResizer.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        stageResizer.addEventListener('pointermove', (e) => {
+          if (!draggingStage) return;
+          applyStageHeight(startH + (e.clientY - startY));
+        });
+
+        function endStageDrag(e) {
+          if (!draggingStage) return;
+          draggingStage = false;
+          stageResizer.classList.remove('is-dragging');
+          document.body.classList.remove('is-resizing-gui');
+          document.body.style.cursor = '';
+          try { stageResizer.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        stageResizer.addEventListener('pointerup', endStageDrag);
+        stageResizer.addEventListener('pointercancel', endStageDrag);
+        stageResizer.addEventListener('dblclick', () => {
+          applyStageHeight(null);
+          updateStatus('Tinggi preview direset ke default', '#8DA2B5');
+        });
+      }
+
+    })();
 
     // Start render loop
     requestAnimationFrame(renderFrame);
