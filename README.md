@@ -1,77 +1,98 @@
-# Kumori Studio Desktop / くもり
+<div align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Kumori Studio Desktop" width="160" />
 
-Aplikasi desktop minimalis bergaya Jepang untuk produksi konten musik **Kumori (`@KumoriMusicWork`)**, dibangun menggunakan **HTML5 Canvas + WebCodecs** dan dibungkus menjadi aplikasi native Windows dengan **Rust + Tauri v2**.
+  <h1>Kumori Studio Desktop</h1>
 
----
-
-## Fitur Utama
-
-### 1. Visualizer Studio
-* **Direct Offline MP4 Render:** Merender langsung per frame ke `.mp4` (H.264 + AAC) lengkap dengan audio via WebCodecs & `mp4-muxer`—tanpa screen recording real-time.
-* **Resolusi & Frame Rate:** Mendukung rasio **16:9 (YouTube)**, **9:16 (Shorts)**, dan **1:1 (Square)** hingga **4K UHD** dan **60 FPS**, lengkap dengan pengaturan bitrate video/audio dan rentang render (*Start / Finish*).
-* **Kontrol Audio & Spektrum:** 3 gaya visualizer (*Garis Spektrum*, *Gelombang*, *Lingkaran*), filter rentang frekuensi (Hz), **5-Band Visual EQ**, smoothing, dan sensitivitas.
-* **Intro & Outro Otomatis:** Efek blur dari video utama dengan logo & teks artis mengambang di awal dan akhir lagu.
-* **Tata Letak Interaktif:** Klik, geser (*magnetic center snap*), *resize*, atur warna, font, gaya teks (*Bold, Italic, Stroke*), serta efek aset (*Glow, Shadow*) langsung di kanvas.
-* **Template / Preset:** Simpan preset ke *localStorage*, plus **Export / Import JSON**.
-
-### 2. Cover Art Studio
-* **Multi-Format:** Preset **16:9 Thumbnail**, **1:1 Album (3000×3000)**, **9:16 Vertikal**, atau resolusi kustom.
-* **Platform Preview:** Simulasi tampilan langsung di **YouTube Feed**, **YouTube Shorts**, dan **Spotify**.
-* **Export Instan:** Simpan hasil akhir ke **PNG** atau **JPG** berkualitas tinggi.
-
-### 3. Antarmuka Desktop
-* **Dark / Light Menu** dengan sudut *rounded* native Windows 11 dan *custom titlebar*.
-* **Collapsible Panels:** Semua panel kontrol dapat di-*expand* dan di-*collapse* sesuai kebutuhan.
-* **Multi-Bahasa:** Mendukung **Indonesia (ID)**, **English (EN)**, dan **日本語 (JP)**.
+  <p><strong>Audio visualizer and cover art studio</strong></p>
+  <p>Direct offline MP4 rendering and cover art editor built with HTML5 Canvas, WebCodecs, and Tauri</p>
+</div>
 
 ---
 
-## Struktur Proyek
+## What it is
 
-```text
-kumori-studio-desktop/
-├── ui/
-│   └── index.html              # Frontend (Visualizer Studio & Cover Art Studio)
-├── src-tauri/
-│   ├── capabilities/
-│   │   └── default.json        # Permission Tauri v2
-│   ├── icons/                  # Ikon aplikasi (.ico, .png, .icns)
-│   ├── src/
-│   │   ├── main.rs
-│   │   └── lib.rs              # Window controls & native Save As MP4 dialog
-│   ├── build.rs
-│   ├── Cargo.toml
-│   └── tauri.conf.json
-├── package.json
-├── .gitattributes
-├── .gitignore
-└── README.md
-```
+Kumori Studio Desktop is a minimalist desktop application for creating music visualizers and cover art. It renders audio-reactive visuals frame-by-frame offline directly to `.mp4` with audio, and includes a built-in cover art editor with platform previews.
 
 ---
 
-## Prasyarat
+## Features
 
-* [Node.js](https://nodejs.org/) (LTS)
-* [Rust & Cargo](https://www.rust-lang.org/tools/install)
-* Microsoft Edge WebView2 (sudah terpasang bawaan di Windows 11)
+### Visualizer Studio
+* **Offline MP4 Rendering:** Frame-by-frame H.264 + AAC export via WebCodecs up to 4K UHD and 60 FPS, with configurable bitrates and custom start/end render ranges.
+* **Audio & Spectrum Controls:** Spectrum Bars, Waveform, and Circular styles, adjustable frequency range (Hz), 5-band visual EQ, smoothing, and gain sensitivity.
+* **Intro & Outro:** Blurred video backdrop with floating logo and artist text transitions.
+* **Interactive Canvas:** Drag, snap, resize, hide/show elements, customize fonts, text styles (Bold, Italic, Stroke), and asset effects (Glow, Shadow).
+* **Presets:** Save and load templates locally, or export and import as `.json`.
+
+### Cover Art Studio
+* **Multi-Format:** 16:9 Thumbnail, 1:1 Album (3000×3000), 9:16 Vertical, or custom resolution.
+* **Platform Preview:** Live mockup preview for YouTube Feed, YouTube Shorts, and Spotify.
+* **Export:** High-resolution PNG and JPG output.
+
+### Interface
+* Dark and Light UI themes with collapsible control panels.
+* Multi-language support: Indonesian (ID), English (EN), and Japanese (JP).
 
 ---
 
-## Menjalankan & Build
+## Prerequisites
 
-1. **Install dependensi:**
+Before running or building from source, make sure you have the following installed:
+
+* **Node.js** (v18+ / LTS) — [nodejs.org](https://nodejs.org/)
+* **Rust & Cargo** (stable toolchain) — [rustup.rs](https://rustup.rs/)
+* **System WebView & Build Tools:**
+  * **Windows:** Microsoft C++ Build Tools (Desktop development with C++) & Edge WebView2 (pre-installed on Windows 11).
+  * **macOS:** Xcode Command Line Tools (`xcode-select --install`).
+  * **Linux:** `libwebkit2gtk-4.1-dev`, `build-essential`, `curl`, `wget`, `file`, `libxdo-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`.
+
+---
+
+## Installation & Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/itsmekiranawa/kumori-studio-visualizer.git
+   cd kumori-studio-visualizer
+   ```
+
+2. **Install dependencies:**
    ```bash
    npm install
    ```
 
-2. **Mode development:**
+3. **Run in development mode:**
    ```bash
    npm run dev
    ```
 
-3. **Build executable (`.exe` / installer):**
-   ```bash
-   npm run build
-   ```
-   Hasil build tersedia di `src-tauri/target/release/`.
+---
+
+## Building for Production
+
+Compile the native executable and installer bundle:
+
+```bash
+npm run build
+```
+
+Build outputs will be generated in:
+* **Executable:** `src-tauri/target/release/`
+* **Installers / Bundles:** `src-tauri/target/release/bundle/`
+
+---
+
+## Quick Usage Guide
+
+### Visualizer Studio
+1. **Load Audio:** Drag and drop an audio file (`MP3`, `WAV`, `FLAC`, `OGG`, `M4A`) into the **Audio & Logo** panel.
+2. **Customize Visuals:** Adjust background color/image, text, fonts, visualizer style, colors, and intro/outro settings.
+3. **Edit Layout:** Click any element directly on the canvas to drag (with magnetic center snap) or pull the corner dot to resize.
+4. **Tune Audio Response:** Use the frequency range sliders, 5-band EQ, smoothing, and gain controls while previewing playback.
+5. **Render MP4:** Choose aspect ratio, resolution (up to 4K), FPS (up to 60), bitrates, and optional start/end range, then click **Render & Export MP4**.
+
+### Cover Art Studio
+1. Switch to the **Cover Art Studio** tab from the top bar.
+2. Pick a format (`16:9`, `1:1`, `9:16`) or enter a custom width/height.
+3. Customize background, logo, typography, effects, and element placement.
+4. Check the **Platform Preview** (YouTube, Shorts, Spotify) and export as **PNG** or **JPG**.
