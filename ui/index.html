@@ -1,0 +1,3033 @@
+<!DOCTYPE html>
+<html lang="id" data-ui-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kumori / くもり — Studio Visualizer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- MP4 Muxer for Direct Offline MP4 Rendering (WebCodecs) -->
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+
+  <!-- Google Fonts: Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-warm: #F7F6F2;
+      --ink-charcoal: #2B303A;
+      --accent-blue: #8DA2B5;
+      --mist-border: #E5E9EC;
+      --win-border: #D2D8DE;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: var(--bg-warm);
+      color: var(--ink-charcoal);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Solid 1-color window frame border untuk merapikan sudut membulat Windows 11 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      border: 1px solid var(--win-border);
+      border-radius: 8px;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    @media (min-width: 1536px) {
+      body::after {
+        border-radius: 0;
+      }
+    }
+
+    /* Sembunyikan scrollbar (scroll tetap berfungsi) */
+    html, body {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Custom Windows Titlebar Controls */
+    .win-btn {
+      width: 36px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      color: var(--ink-charcoal);
+      opacity: 0.82;
+      transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+      cursor: pointer;
+    }
+    .win-btn:hover {
+      opacity: 1;
+    }
+    .win-btn:hover {
+      background-color: rgba(43, 48, 58, 0.08);
+    }
+    .win-btn.win-close:hover {
+      background-color: #E81123;
+      color: #FFFFFF;
+    }
+    [data-ui-theme="dark"] .win-btn:hover {
+      background-color: rgba(232, 236, 242, 0.12);
+    }
+    [data-ui-theme="dark"] .win-btn.win-close:hover {
+      background-color: #E81123;
+      color: #FFFFFF;
+    }
+
+    /* Preview Viewport, Zoom & Fullscreen */
+    #canvasViewport {
+      display: flex;
+      overflow: auto;
+      width: 100%;
+      max-height: 76vh;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #canvasViewport::-webkit-scrollbar {
+      display: none;
+    }
+    #visualizerCanvas {
+      margin: auto;
+      flex-shrink: 0;
+    }
+    #canvasStage:fullscreen {
+      width: 100vw;
+      height: 100vh;
+      max-height: none;
+      border-radius: 0;
+      border: none;
+      padding: 1rem;
+      background-color: var(--bg-warm);
+    }
+    #canvasStage:fullscreen #canvasViewport {
+      max-height: calc(100vh - 2rem);
+      height: 100%;
+    }
+
+    .font-jp {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+    }
+
+    /* Minimalist color input swatch */
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid var(--mist-border);
+      border-radius: 9999px;
+    }
+
+    /* Flat minimalist range input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--mist-border);
+      height: 4px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--ink-charcoal);
+      cursor: pointer;
+      border: 2px solid var(--bg-warm);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--ink-charcoal);
+      cursor: pointer;
+      border: 2px solid var(--bg-warm);
+    }
+
+    /* Vertical Graphic EQ Sliders */
+    input[type="range"].eq-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 4px;
+      height: 76px;
+      padding: 0;
+      margin: 0 auto;
+      display: block;
+    }
+    input[type="range"].eq-slider::-webkit-slider-thumb {
+      width: 12px;
+      height: 12px;
+    }
+    input[type="range"].eq-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+    }
+
+    /* Flat segmented button active state */
+    .btn-pill {
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .btn-pill.active {
+      background-color: var(--ink-charcoal);
+      color: var(--bg-warm);
+      border-color: var(--ink-charcoal);
+    }
+
+    .el-select-btn.el-hidden {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .dropzone-active {
+      border-color: var(--ink-charcoal) !important;
+      background-color: #EFECE5 !important;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .rec-dot {
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+
+    /* ==================== DARK MODE UI (DARK MENU) ==================== */
+    [data-ui-theme="dark"] {
+      color-scheme: dark;
+      --bg-warm: #12151A;
+      --ink-charcoal: #E8ECF2;
+      --accent-blue: #8DA2B5;
+      --mist-border: #2A303C;
+      --win-border: #2E3542;
+    }
+
+    [data-ui-theme="dark"] body {
+      background-color: #12151A;
+      color: #E8ECF2;
+    }
+
+    [data-ui-theme="dark"] header,
+    [data-ui-theme="dark"] .bg-\[\#F7F6F2\],
+    [data-ui-theme="dark"] .bg-\[\#F7F6F2\]\/90 {
+      background-color: #1A1E26 !important;
+    }
+
+    [data-ui-theme="dark"] .bg-\[\#EFECE5\],
+    [data-ui-theme="dark"] .bg-\[\#EFECE5\]\/60 {
+      background-color: #151820 !important;
+    }
+    [data-ui-theme="dark"] header .bg-\[\#EFECE5\]\/60 {
+      background-color: rgba(255, 255, 255, 0.05) !important;
+    }
+    [data-ui-theme="dark"] header .hover\:bg-\[\#EFECE5\]:hover {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    [data-ui-theme="dark"] .border-\[\#E5E9EC\] {
+      border-color: #2A303C !important;
+    }
+
+    [data-ui-theme="dark"] .text-\[\#2B303A\] {
+      color: #E8ECF2 !important;
+    }
+
+    [data-ui-theme="dark"] .text-\[\#8DA2B5\] {
+      color: #93A5B8 !important;
+    }
+
+    [data-ui-theme="dark"] .bg-\[\#2B303A\]:not(.bg-swatch) {
+      background-color: #E8ECF2 !important;
+      color: #12151A !important;
+    }
+
+    [data-ui-theme="dark"] .btn-pill.active {
+      background-color: #E8ECF2 !important;
+      color: #12151A !important;
+      border-color: #E8ECF2 !important;
+    }
+
+    [data-ui-theme="dark"] input[type="text"],
+    [data-ui-theme="dark"] select:not(#uiScaleSelect) {
+      background-color: #12151A !important;
+      color: #E8ECF2 !important;
+      border-color: #2A303C !important;
+    }
+    [data-ui-theme="dark"] #uiScaleSelect {
+      background-color: transparent !important;
+      color: #E8ECF2 !important;
+    }
+    [data-ui-theme="dark"] #uiScaleSelect option {
+      background-color: #1A1E26;
+      color: #E8ECF2;
+    }
+
+    [data-ui-theme="dark"] #dropZone:hover,
+    [data-ui-theme="dark"] .dropzone-active {
+      background-color: #222733 !important;
+      border-color: #8DA2B5 !important;
+    }
+
+    [data-ui-theme="dark"] #codecBadge {
+      background-color: #222733 !important;
+      color: #E8ECF2 !important;
+    }
+
+    [data-ui-theme="dark"] .header-logo-primary {
+      stroke: #E8ECF2;
+    }
+
+    [data-ui-theme="dark"] .header-logo-fill {
+      fill: #E8ECF2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Hidden file inputs -->
+  <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a" class="hidden" />
+  <input id="logoInput" type="file" accept="image/png,image/svg+xml,image/webp" class="hidden" />
+  <input id="bgInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+
+  <!-- ==================== UNIFIED TOP HEADER & CUSTOM TITLEBAR ==================== -->
+  <header id="titlebar" class="sticky top-0 z-30 w-full h-12 border-b border-[#E5E9EC] bg-[#F7F6F2] pl-4 pr-2.5 flex items-center justify-between gap-4 select-none">
+    <!-- Left: Minimalist Emblem & Title -->
+    <div class="flex items-center gap-2.5 min-w-0 pointer-events-none">
+      <svg width="24" height="18" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0" aria-hidden="true">
+        <path class="header-logo-primary" d="M18 38H44C50.6274 38 56 32.6274 56 26C56 20.1 51.7 15.2 46 14.2C44.2 8.9 39.2 5 33.2 5C25.9 5 20 10.9 20 18.2C20 18.7 20 19.2 20.1 19.7C14.4 20.4 10 25.2 10 31C10 34.9 13.6 38 18 38Z" stroke="#2B303A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="header-logo-primary" d="M36 30V11L46 15" stroke="#2B303A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="header-logo-fill" cx="32.5" cy="30" r="4" fill="#2B303A"/>
+        <path d="M24 38H34C38 38 41 35.5 42.5 32.5" stroke="#8DA2B5" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+      <div class="flex items-baseline gap-2 truncate">
+        <h1 class="font-jp text-[0.8125rem] font-bold tracking-tight text-[#2B303A] truncate">
+          Kumori / くもり <span class="font-normal text-[#8DA2B5]">— Studio Visualizer</span>
+        </h1>
+        <span class="hidden md:inline text-[0.6875rem] text-[#8DA2B5]/80">@KumoriMusicWork</span>
+      </div>
+    </div>
+
+    <!-- Right Controls: Uniform Height (h-7) Status, UI Scale, Theme Toggle & Window Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Subtle Status Indicator (borderless, truncated cleanly) -->
+      <div id="statusBadge" class="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#EFECE5]/60 text-[0.75rem] text-[#8DA2B5] max-w-[260px]">
+        <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-[#8DA2B5] shrink-0"></span>
+        <span id="statusText" class="truncate text-[#2B303A]">Siap — unggah file audio</span>
+      </div>
+
+      <!-- Compact UI Scale Selector (custom arrow, uniform h-7) -->
+      <div class="relative inline-flex items-center h-7 rounded-lg bg-[#EFECE5]/60 hover:bg-[#EFECE5] transition-colors px-2 text-[0.75rem]" title="Atur Skala Tampilan UI">
+        <span class="text-[#8DA2B5] mr-1 pointer-events-none">UI</span>
+        <select id="uiScaleSelect" class="appearance-none bg-transparent text-[0.75rem] font-medium text-[#2B303A] focus:outline-none cursor-pointer pr-3.5">
+          <option value="0.75">75%</option>
+          <option value="0.85">85%</option>
+          <option value="0.9">90%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.1">110%</option>
+          <option value="1.25">125%</option>
+        </select>
+        <svg class="w-3 h-3 text-[#8DA2B5] pointer-events-none absolute right-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+
+      <!-- Theme Toggle (uniform h-7, borderless soft surface) -->
+      <button id="uiThemeToggle" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#EFECE5]/60 hover:bg-[#EFECE5] text-[0.75rem] font-medium text-[#2B303A] transition-colors cursor-pointer" title="Ganti Tema Menu Gelap / Terang">
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="uiMoonIcon" class="hidden shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="uiSunIcon" class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <span id="uiThemeLabel">Light Menu</span>
+      </button>
+
+      <!-- Custom Native Window Controls (otomatis tampil di aplikasi Tauri) -->
+      <div id="winControls" class="hidden items-center gap-0.5 ml-1">
+        <span class="w-px h-4 bg-[#E5E9EC] mr-1"></span>
+        <button id="winMinBtn" class="win-btn" title="Minimize">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4">
+            <line x1="2" y1="6" x2="10" y2="6"/>
+          </svg>
+        </button>
+        <button id="winMaxBtn" class="win-btn" title="Maximize / Restore">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4">
+            <rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/>
+          </svg>
+        </button>
+        <button id="winCloseBtn" class="win-btn win-close" title="Close">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/>
+            <line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN STUDIO ==================== -->
+  <main class="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT COLUMN: CANVAS PREVIEW STAGE & PLAYBACK BAR -->
+    <section class="lg:col-span-8 2xl:col-span-9 flex flex-col gap-3.5 lg:sticky lg:top-14">
+      <div id="canvasStage" class="w-full bg-[#EFECE5]/60 border border-[#E5E9EC] rounded-2xl p-2.5 sm:p-3.5 flex items-center justify-center relative">
+        <!-- Offline Render Progress Overlay -->
+        <div id="renderOverlay" class="hidden absolute inset-0 z-20 rounded-2xl bg-[#1C2026]/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-full max-w-sm bg-[#F7F6F2] text-[#2B303A] rounded-2xl p-5 border border-[#E5E9EC] flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Merender Video MP4</span>
+              <span id="renderPctText" class="text-sm font-bold tabular-nums">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#E5E9EC] overflow-hidden">
+              <div id="renderProgressBar" class="h-full bg-[#2B303A] rounded-full transition-all duration-150" style="width: 0%;"></div>
+            </div>
+            <p id="renderDetailText" class="text-[0.75rem] text-[#8DA2B5]">Menyiapkan audio & encoder...</p>
+            <button id="cancelRenderBtn" class="mt-1 py-1.5 px-4 rounded-xl border border-[#E5E9EC] text-xs font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+              Batalkan Render
+            </button>
+          </div>
+        </div>
+
+        <!-- Preview Zoom (3 Tingkat) & Fullscreen Toolbar -->
+        <div class="absolute top-3 right-3 z-10 inline-flex items-center gap-1 p-1 rounded-xl bg-[#F7F6F2]/90 border border-[#E5E9EC] backdrop-blur-sm">
+          <button data-zoom="1" class="zoom-btn btn-pill active px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1x (Fit)">1x</button>
+          <button data-zoom="1.5" class="zoom-btn btn-pill px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1.5x">1.5x</button>
+          <button data-zoom="2" class="zoom-btn btn-pill px-2 py-1 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 2x">2x</button>
+          <span class="w-px h-4 bg-[#E5E9EC] mx-0.5"></span>
+          <button id="fullscreenBtn" class="p-1.5 rounded-lg text-[#2B303A] hover:bg-[#EFECE5] transition-colors cursor-pointer" title="Layar Penuh (Fullscreen)">
+            <svg id="fsEnterIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+            <svg id="fsExitIcon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+              <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Zoom Viewport -->
+        <div id="canvasViewport">
+          <!-- High-Res Canvas -->
+          <canvas id="visualizerCanvas" width="1920" height="1080" class="max-w-full max-h-[74vh] w-auto h-auto rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] block touch-none cursor-default"></canvas>
+        </div>
+
+        <!-- Subtle Canvas Hint -->
+        <div class="hidden sm:flex items-center gap-2 absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#F7F6F2]/90 border border-[#E5E9EC] text-[0.6875rem] text-[#8DA2B5] pointer-events-none">
+          <span id="canvasHintText">Scroll untuk zoom • Ctrl + klik tahan geser untuk pan • Klik elemen untuk geser / resize</span>
+        </div>
+      </div>
+
+      <!-- PLAYBACK BAR -->
+      <div class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
+        <button id="playPauseBtn" class="w-10 h-10 rounded-full bg-[#2B303A] text-[#F7F6F2] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity" title="Putar / Jeda">
+          <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+
+        <!-- Seek Bar & Timestamps -->
+        <div class="flex-1 flex items-center gap-3 min-w-[180px]">
+          <span id="currentTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10 text-right">00:00</span>
+          <input id="seekSlider" type="range" min="0" max="100" value="0" step="0.1" class="flex-1 cursor-pointer" />
+          <span id="totalTimeEl" class="text-xs font-medium text-[#8DA2B5] tabular-nums w-10">00:00</span>
+        </div>
+
+        <!-- Volume Control -->
+        <div class="flex items-center gap-2 w-full sm:w-32 shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8DA2B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.85" class="w-full cursor-pointer" title="Volume" />
+        </div>
+
+        <!-- Loop Preview Toggle -->
+        <button id="loopToggleBtn" class="btn-pill inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] shrink-0 cursor-pointer" title="Ulangi preview audio otomatis (Loop)" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"/>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 23 3 19 7 15"/>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+          <span>Loop</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: CONTROLS STUDIO -->
+    <aside class="lg:col-span-4 2xl:col-span-3 flex flex-col gap-3.5">
+
+      <!-- Card 1: Audio & Logo -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">1. Audio & Logo</h2>
+          <span id="audioSourceLabel" class="text-[0.75rem] text-[#8DA2B5] truncate max-w-[160px]">Belum ada file</span>
+        </div>
+
+        <!-- Drag & Drop Audio Zone -->
+        <div id="dropZone" class="border border-dashed border-[#8DA2B5] rounded-xl p-4 text-center cursor-pointer hover:bg-[#EFECE5]/70 transition-colors">
+          <p class="text-xs font-medium text-[#2B303A]">Klik atau tarik file audio ke sini</p>
+          <p class="text-[0.75rem] text-[#8DA2B5] mt-0.5">MP3, WAV, FLAC, OGG, M4A</p>
+        </div>
+
+        <!-- Optional Custom Logo PNG -->
+        <div class="pt-2 border-t border-[#E5E9EC] flex items-center gap-2">
+          <button id="uploadLogoBtn" class="flex-1 py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+            Unggah Logo PNG (Opsional)
+          </button>
+          <button id="resetLogoBtn" class="hidden py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 2: Gaya, Background & Teks -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">2. Gaya, Background & Teks</h2>
+          <button id="darkCanvasToggle" class="py-1 px-2.5 rounded-lg border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+            Teks & Ikon: Gelap
+          </button>
+        </div>
+
+        <!-- Background Color & Image Controls -->
+        <div class="p-3 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[0.75rem] font-medium text-[#2B303A]">Background Kanvas</span>
+            <div class="flex items-center gap-1.5">
+              <!-- Quick Swatches -->
+              <button data-bg="#F7F6F2" data-light="false" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#F7F6F2;" title="Warm Off-White"></button>
+              <button data-bg="#E5E9EC" data-light="false" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#E5E9EC;" title="Pale Mist"></button>
+              <button data-bg="#8DA2B5" data-light="true" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#8DA2B5;" title="Muted Blue-Grey"></button>
+              <button data-bg="#2B303A" data-light="true" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#2B303A;" title="Deep Slate"></button>
+              <button data-bg="#14171C" data-light="true" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#14171C;" title="Midnight"></button>
+              <label class="w-5 h-5 rounded-full border border-[#2B303A]/40 overflow-hidden cursor-pointer flex items-center justify-center bg-white" title="Pilih Warna Bebas">
+                <input id="bgColorPicker" type="color" value="#F7F6F2" class="w-8 h-8 -m-2 cursor-pointer border-0 p-0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="uploadBgBtn" class="flex-1 py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+              Unggah Gambar Background
+            </button>
+            <button id="resetBgBtn" class="hidden py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
+              Hapus
+            </button>
+          </div>
+
+          <!-- Blur & Dim Overlay (shown when custom image is loaded) -->
+          <div id="bgImageControls" class="hidden grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span>Blur Gambar</span>
+                <span id="bgBlurVal" class="font-medium text-[#2B303A]">0 px</span>
+              </div>
+              <input id="bgBlurSlider" type="range" min="0" max="24" step="1" value="0" class="w-full cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                <span>Redupkan (Overlay)</span>
+                <span id="bgDimVal" class="font-medium text-[#2B303A]">30%</span>
+              </div>
+              <input id="bgDimSlider" type="range" min="0" max="80" step="5" value="30" class="w-full cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label for="songTitleInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Judul Lagu</label>
+            <input id="songTitleInput" type="text" value="Afternoon Clouds / 午後のくもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
+          </div>
+          <div>
+            <label for="artistInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Channel / Artis</label>
+            <input id="artistInput" type="text" value="Kumori / くもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="tagInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Tag / Handle</label>
+            <input id="tagInput" type="text" value="@KumoriMusicWork" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5">Gaya Visualizer</span>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-style="bars" class="style-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Garis Spektrum</button>
+            <button data-style="wave" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Gelombang</button>
+            <button data-style="circle" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Lingkaran</button>
+          </div>
+        </div>
+
+        <!-- Move, Resize, Hide & Waveform Size Controls -->
+        <div class="pt-3 border-t border-[#E5E9EC] flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[0.75rem] font-medium text-[#2B303A]">Tata Letak, Ukuran & Visibilitas</span>
+            <div class="flex items-center gap-2.5">
+              <button id="toggleAllMotifsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
+                Hide Hiasan
+              </button>
+              <button id="resetLayoutBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Element Selector Pills (All Elements + 4 Ornaments) -->
+          <div class="grid grid-cols-5 gap-1">
+            <button data-el="logo" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Logo</button>
+            <button data-el="title" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Judul</button>
+            <button data-el="tag" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Tag</button>
+            <button data-el="visualizer" class="el-select-btn btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Wave</button>
+            <button data-el="progress" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Bar</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button data-el="motif1" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 1</button>
+            <button data-el="motif2" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 2</button>
+            <button data-el="motif3" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 3</button>
+            <button data-el="motif4" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 4</button>
+          </div>
+
+          <!-- Active Element Scale & Hide/Show -->
+          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <div>
+              <div class="flex items-center justify-between gap-2 text-[0.6875rem] text-[#8DA2B5] mb-1.5">
+                <span>Ukuran <strong id="selectedElName" class="text-[#2B303A]">Waveform</strong> <span id="elScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
+                <button id="toggleElVisBtn" class="btn-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] cursor-pointer" title="Sembunyikan / Tampilkan elemen ini">
+                  <svg id="eyeShowIcon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg id="eyeHideIcon" class="hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  <span id="toggleElVisLabel">Tampil</span>
+                </button>
+              </div>
+              <input id="elScaleSlider" type="range" min="0.35" max="2.5" step="0.05" value="1.0" class="w-full cursor-pointer" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span>Lebar Wave / Bar</span>
+                  <span id="waveWidthVal" class="font-medium text-[#2B303A]">64%</span>
+                </div>
+                <input id="waveWidthSlider" type="range" min="25" max="95" step="1" value="64" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
+                  <span>Ketebalan Garis</span>
+                  <span id="waveThickVal" class="font-medium text-[#2B303A]">1.0x</span>
+                </div>
+                <input id="waveThickSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Text & Element Colors -->
+          <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[0.6875rem] font-medium text-[#2B303A]">Warna Teks & Elemen</span>
+              <button id="resetColorsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+                Reset Warna
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Judul Lagu">
+                <span class="text-[#8DA2B5] truncate">Judul</span>
+                <input id="colorTitle" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Channel / Artis">
+                <span class="text-[#8DA2B5] truncate">Artis</span>
+                <input id="colorArtist" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Tag / Handle">
+                <span class="text-[#8DA2B5] truncate">Tag</span>
+                <input id="colorTag" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Waveform / Spektrum">
+                <span class="text-[#8DA2B5] truncate">Wave</span>
+                <input id="colorVisualizer" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Progress Bar">
+                <span class="text-[#8DA2B5] truncate">Bar</span>
+                <input id="colorProgress" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Logo Vektor">
+                <span class="text-[#8DA2B5] truncate">Logo</span>
+                <input id="colorLogo" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-[0.6875rem]">
+              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 1">
+                <span class="text-[#8DA2B5] truncate">H1</span>
+                <input id="colorMotif1" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 2">
+                <span class="text-[#8DA2B5] truncate">H2</span>
+                <input id="colorMotif2" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 3">
+                <span class="text-[#8DA2B5] truncate">H3</span>
+                <input id="colorMotif3" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+              <label class="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Hiasan 4">
+                <span class="text-[#8DA2B5] truncate">H4</span>
+                <input id="colorMotif4" type="color" value="#8DA2B5" class="w-3.5 h-3.5 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Frekuensi Spektrum & Smoothing -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">3. Frekuensi & Smoothing</h2>
+          <span id="freqWindowLabel" class="text-[0.75rem] font-medium text-[#2B303A] bg-[#EFECE5] px-2 py-0.5 rounded-full">40 Hz – 8.0 kHz</span>
+        </div>
+
+        <!-- Quick Frequency Presets -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-min="20" data-max="16000" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Full (20–16k Hz)</button>
+          <button data-min="40" data-max="8000" class="freq-preset btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Lo-Fi Warm (40–8k)</button>
+          <button data-min="20" data-max="250" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Bass & Kick (20–250)</button>
+          <button data-min="250" data-max="4000" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Vokal & Mid (250–4k)</button>
+        </div>
+
+        <!-- Min / Max Frequency Sliders -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
+              <span>Min Frekuensi</span>
+              <span id="minFreqVal" class="font-medium text-[#2B303A]">40 Hz</span>
+            </div>
+            <input id="minFreqSlider" type="range" min="20" max="4000" step="10" value="40" class="w-full cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
+              <span>Max Frekuensi</span>
+              <span id="maxFreqVal" class="font-medium text-[#2B303A]">8.0 kHz</span>
+            </div>
+            <input id="maxFreqSlider" type="range" min="500" max="20000" step="100" value="8000" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- 5-Band Visual Graphic EQ (Customize Waveform Response) -->
+        <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[0.6875rem] font-medium text-[#2B303A]">Equalizer Waveform (5-Band EQ)</span>
+            <button id="resetEqBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+              Flat (Reset)
+            </button>
+          </div>
+
+          <!-- EQ Curve Mini Visualizer -->
+          <svg id="eqCurveSvg" viewBox="0 0 240 42" class="w-full h-10 rounded-lg bg-[#F7F6F2] border border-[#E5E9EC] overflow-visible" preserveAspectRatio="none">
+            <line x1="0" y1="25" x2="240" y2="25" stroke="currentColor" class="text-[#8DA2B5]/30" stroke-width="1" stroke-dasharray="3 3" />
+            <path id="eqCurveFill" d="" fill="currentColor" class="text-[#8DA2B5]/15" />
+            <path id="eqCurveLine" d="" fill="none" stroke="currentColor" class="text-[#2B303A]" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+
+          <!-- 5 Vertical EQ Sliders -->
+          <div class="grid grid-cols-5 gap-1 pt-1 text-center">
+            <div class="flex flex-col items-center gap-1">
+              <span id="eqVal0" class="text-[0.625rem] font-medium text-[#2B303A] tabular-nums">1.0x</span>
+              <input data-band="0" type="range" min="0" max="2.5" step="0.05" value="1.0" class="eq-slider cursor-pointer" title="Sub (60 Hz)" />
+              <span class="text-[0.625rem] text-[#8DA2B5]">60Hz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span id="eqVal1" class="text-[0.625rem] font-medium text-[#2B303A] tabular-nums">1.0x</span>
+              <input data-band="1" type="range" min="0" max="2.5" step="0.05" value="1.0" class="eq-slider cursor-pointer" title="Bass (250 Hz)" />
+              <span class="text-[0.625rem] text-[#8DA2B5]">250Hz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span id="eqVal2" class="text-[0.625rem] font-medium text-[#2B303A] tabular-nums">1.0x</span>
+              <input data-band="2" type="range" min="0" max="2.5" step="0.05" value="1.0" class="eq-slider cursor-pointer" title="Mid (1 kHz)" />
+              <span class="text-[0.625rem] text-[#8DA2B5]">1kHz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span id="eqVal3" class="text-[0.625rem] font-medium text-[#2B303A] tabular-nums">1.0x</span>
+              <input data-band="3" type="range" min="0" max="2.5" step="0.05" value="1.0" class="eq-slider cursor-pointer" title="High-Mid (4 kHz)" />
+              <span class="text-[0.625rem] text-[#8DA2B5]">4kHz</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <span id="eqVal4" class="text-[0.625rem] font-medium text-[#2B303A] tabular-nums">1.0x</span>
+              <input data-band="4" type="range" min="0" max="2.5" step="0.05" value="1.0" class="eq-slider cursor-pointer" title="Treble (12 kHz)" />
+              <span class="text-[0.625rem] text-[#8DA2B5]">12kHz</span>
+            </div>
+          </div>
+
+          <!-- Quick EQ Presets -->
+          <div class="grid grid-cols-4 gap-1 pt-0.5">
+            <button data-eq="1,1,1,1,1" class="eq-preset btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Flat</button>
+            <button data-eq="1.6,1.2,0.75,1.2,1.6" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">V-Shape</button>
+            <button data-eq="1.7,1.4,0.9,0.7,0.5" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Bass+</button>
+            <button data-eq="0.6,0.9,1.5,1.4,0.9" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Vokal</button>
+          </div>
+        </div>
+
+        <!-- Smoothing & Sensitivity -->
+        <div class="pt-2 border-t border-[#E5E9EC] flex flex-col gap-3">
+          <div>
+            <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
+              <span>Smoothing (Kehalusan)</span>
+              <span id="smoothVal" class="font-medium text-[#2B303A]">0.80</span>
+            </div>
+            <input id="smoothSlider" type="range" min="0" max="0.95" step="0.01" value="0.80" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mt-0.5">
+              <span>Tajam</span>
+              <span>Tenang / Halus</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
+              <span>Sensitivitas (Gain)</span>
+              <span id="sensValue" class="font-medium text-[#2B303A]">1.0x</span>
+            </div>
+            <input id="sensSlider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Render & Export Video MP4 (Offline, Mentok 60 FPS) -->
+      <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">4. Render & Export MP4</h2>
+          <span id="codecBadge" class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-full border border-[#E5E9EC] text-[#2B303A]">Mendeteksi...</span>
+        </div>
+
+        <!-- Aspect Ratio -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[0.75rem] text-[#8DA2B5]">Format & Resolusi</span>
+            <span id="resDimLabel" class="text-[0.6875rem] font-medium text-[#2B303A] tabular-nums">1920 × 1080</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mb-2">
+            <button data-ratio="16:9" class="ratio-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">16:9 YouTube</button>
+            <button data-ratio="9:16" class="ratio-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">9:16 Shorts</button>
+            <button data-ratio="1:1" class="ratio-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">1:1 Square</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-res="720" class="res-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">720p HD</button>
+            <button data-res="1080" class="res-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">1080p FHD</button>
+            <button data-res="2160" class="res-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">4K UHD</button>
+          </div>
+        </div>
+
+        <!-- FPS Selector (Capped at 60 FPS) -->
+        <div>
+          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5">Frame Rate (Mentok 60 FPS)</span>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-fps="24" class="fps-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">24 FPS</button>
+            <button data-fps="30" class="fps-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">30 FPS</button>
+            <button data-fps="60" class="fps-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">60 FPS</button>
+          </div>
+        </div>
+
+        <!-- Video & Audio Bitrate Selectors -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="videoBitrateSelect" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Bitrate Video</label>
+            <select id="videoBitrateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] focus:outline-none focus:border-[#2B303A] cursor-pointer">
+              <option value="4000000">4 Mbps (Hemat)</option>
+              <option value="8000000" selected>8 Mbps (FHD Standar)</option>
+              <option value="15000000">15 Mbps (Tinggi)</option>
+              <option value="25000000">25 Mbps (4K Ultra)</option>
+              <option value="40000000">40 Mbps (4K Master)</option>
+            </select>
+          </div>
+          <div>
+            <label for="audioBitrateSelect" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Bitrate Audio</label>
+            <select id="audioBitrateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] focus:outline-none focus:border-[#2B303A] cursor-pointer">
+              <option value="128000">128 kbps (AAC)</option>
+              <option value="192000" selected>192 kbps (Standar)</option>
+              <option value="256000">256 kbps (Tinggi)</option>
+              <option value="320000">320 kbps (Studio)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Direct Offline Render Action -->
+        <div class="flex flex-col gap-2 pt-2 border-t border-[#E5E9EC]">
+          <button id="renderExportBtn" class="w-full py-2.5 px-4 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="renderExportLabel">Render & Export MP4</span>
+          </button>
+          <p class="text-[0.6875rem] text-[#8DA2B5] leading-relaxed text-center">
+            Merender langsung per frame (offline) ke file <strong class="text-[#2B303A]">.MP4</strong> lengkap dengan audio, tanpa perlu merekam layar secara real-time.
+          </p>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    /* ========================================================================
+       0. CUSTOM TITLEBAR & WINDOW CONTROLS (TAURI NATIVE)
+       ======================================================================== */
+    (function setupCustomTitlebar() {
+      const invoke = window.__TAURI__?.core?.invoke;
+      if (!invoke) return;
+
+      const winControls = document.getElementById('winControls');
+      const titlebar = document.getElementById('titlebar');
+      winControls.classList.remove('hidden');
+      winControls.classList.add('flex');
+
+      titlebar.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('button, input, select, a')) return;
+        invoke('win_start_drag');
+      });
+
+      titlebar.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button, input, select, a')) return;
+        invoke('win_toggle_maximize');
+      });
+
+      document.getElementById('winMinBtn').addEventListener('click', () => invoke('win_minimize'));
+      document.getElementById('winMaxBtn').addEventListener('click', () => invoke('win_toggle_maximize'));
+      document.getElementById('winCloseBtn').addEventListener('click', () => invoke('win_close'));
+    })();
+
+    /* ========================================================================
+       1. STATE & CONFIGURATION
+       ======================================================================== */
+    const state = {
+      style: 'bars',        // 'bars' | 'wave' | 'circle'
+      ratio: '16:9',        // '16:9' | '9:16' | '1:1'
+      resolution: 1080,     // 720 (HD) | 1080 (FHD) | 2160 (4K UHD)
+      fps: 30,              // 24 | 30 | 60 (capped at 60 FPS)
+      videoBitrate: 8_000_000, // bps
+      audioBitrate: 192_000,   // bps
+      darkCanvas: false,    // Controls foreground ink: false = dark ink (#2B303A), true = light ink (#F7F6F2)
+      bgColor: '#F7F6F2',
+      bgImage: null,        // HTMLImageElement when custom background uploaded
+      bgBlur: 0,            // px (0 - 24)
+      bgDim: 30,            // % (0 - 80)
+      sensitivity: 1.0,
+      smoothing: 0.80,      // 0.00 - 0.95
+      minFreq: 40,          // Hz (20 - 4000)
+      maxFreq: 8000,        // Hz (500 - 20000)
+      eqBands: [1.0, 1.0, 1.0, 1.0, 1.0], // 5-Band EQ multipliers: 60Hz, 250Hz, 1kHz, 4kHz, 12kHz
+      waveWidth: 64,        // % of canvas width (25 - 95)
+      waveThickness: 1.0,   // stroke thickness multiplier (0.4 - 2.5)
+      songTitle: 'Afternoon Clouds / 午後のくもり',
+      artistName: 'Kumori / くもり',
+      handle: '@KumoriMusicWork',
+      customLogoImg: null,
+      customColors: {
+        title: null,      // null = ikut tema (primaryColor)
+        artist: null,     // null = ikut tema (accentColor)
+        tag: null,        // null = ikut tema (accentColor)
+        visualizer: null, // null = ikut tema (primaryColor + accentColor)
+        progress: null,   // null = ikut tema (primaryColor)
+        logo: null,       // null = ikut tema (primaryColor)
+        motif1: null,
+        motif2: null,
+        motif3: null,
+        motif4: null,
+      },
+
+      // Interactive Move, Resize & Hide Layout (Normalized 0..1 coordinates + scale)
+      selectedEl: null,     // 'logo' | 'title' | 'visualizer' | 'progress' | 'motif1'..'motif4' | null
+      activeControlEl: 'visualizer',
+      layout: {
+        logo:       { x: 0.5,  y: 0.25, scale: 0.95 },
+        title:      { x: 0.5,  y: 0.43, scale: 1.0 },
+        tag:        { x: 0.5,  y: 0.90, scale: 1.0 },
+        visualizer: { x: 0.5,  y: 0.64, scale: 1.0 },
+        progress:   { x: 0.5,  y: 0.81, scale: 1.0 },
+        motif1:     { x: 0.11, y: 0.20, scale: 1.0 },
+        motif2:     { x: 0.10, y: 0.78, scale: 1.0 },
+        motif3:     { x: 0.89, y: 0.24, scale: 1.0 },
+        motif4:     { x: 0.90, y: 0.80, scale: 1.0 },
+      },
+      visible: {
+        logo: true,
+        title: true,
+        tag: true,
+        visualizer: true,
+        progress: true,
+        motif1: true,
+        motif2: true,
+        motif3: true,
+        motif4: true,
+      },
+
+      // Audio state
+      hasAudio: false,
+      isPlaying: false,
+      loopPreview: false,
+      fileName: '',
+      audioFileObj: null,   // Original File object for offline decoding
+
+      // UI Theme, Scale & Preview Zoom state
+      uiDark: true,
+      uiScale: 1.0,
+      previewZoom: 1,
+
+      // Offline Render state
+      isRendering: false,
+      renderCancelled: false,
+    };
+
+    /* ========================================================================
+       2. DOM REFERENCES, LAYOUT HELPERS & WEB AUDIO ENGINE
+       ======================================================================== */
+    const canvas = document.getElementById('visualizerCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const seekSlider = document.getElementById('seekSlider');
+    const currentTimeEl = document.getElementById('currentTimeEl');
+    const totalTimeEl = document.getElementById('totalTimeEl');
+    const renderOverlay = document.getElementById('renderOverlay');
+    const renderProgressBar = document.getElementById('renderProgressBar');
+    const renderPctText = document.getElementById('renderPctText');
+    const renderDetailText = document.getElementById('renderDetailText');
+    const resDimLabel = document.getElementById('resDimLabel');
+
+    const EL_LABELS = {
+      logo: 'Logo',
+      title: 'Judul & Artis',
+      tag: 'Tag',
+      visualizer: 'Waveform',
+      progress: 'Progress Bar',
+      motif1: 'Hiasan 1',
+      motif2: 'Hiasan 2',
+      motif3: 'Hiasan 3',
+      motif4: 'Hiasan 4',
+    };
+
+    const MOTIF_CONFIGS = {
+      motif1: { dir:  1, baseW: 140, driftMul:  0.9, swayMul: -0.25, useAccent: true,  baseLineW: 2.0 },
+      motif2: { dir:  1, baseW: 110, driftMul: -0.6, swayMul:  0.30, useAccent: false, baseLineW: 2.0 },
+      motif3: { dir: -1, baseW: 120, driftMul: -0.9, swayMul:  0.25, useAccent: false, baseLineW: 2.0 },
+      motif4: { dir: -1, baseW: 145, driftMul:  0.7, swayMul: -0.30, useAccent: true,  baseLineW: 2.0 },
+    };
+
+    function getDefaultLayout(ratio, style) {
+      const isVert = ratio === '9:16';
+      const logoY = isVert ? 0.26 : 0.25;
+      const titleY = isVert ? 0.42 : 0.43;
+      const visY = style === 'circle' ? logoY : (isVert ? 0.62 : 0.64);
+      const progY = isVert ? 0.80 : 0.81;
+      const tagY = isVert ? 0.88 : 0.90;
+      return {
+        logo:       { x: 0.5,  y: logoY,  scale: 0.95 },
+        title:      { x: 0.5,  y: titleY, scale: 1.0 },
+        tag:        { x: 0.5,  y: tagY,   scale: 1.0 },
+        visualizer: { x: 0.5,  y: visY,   scale: 1.0 },
+        progress:   { x: 0.5,  y: progY,  scale: 1.0 },
+        motif1:     { x: 0.11, y: 0.20,   scale: 1.0 },
+        motif2:     { x: 0.10, y: 0.78,   scale: 1.0 },
+        motif3:     { x: 0.89, y: 0.24,   scale: 1.0 },
+        motif4:     { x: 0.90, y: 0.80,   scale: 1.0 },
+      };
+    }
+
+    function getDefaultVisible() {
+      return {
+        logo: true,
+        title: true,
+        tag: true,
+        visualizer: true,
+        progress: true,
+        motif1: true,
+        motif2: true,
+        motif3: true,
+        motif4: true,
+      };
+    }
+
+    function applyCanvasResolution() {
+      const base = state.resolution || 1080;
+      let w = 1920, h = 1080;
+      if (state.ratio === '16:9') {
+        w = Math.round((base * 16) / 9);
+        h = base;
+      } else if (state.ratio === '9:16') {
+        w = base;
+        h = Math.round((base * 16) / 9);
+      } else {
+        w = base;
+        h = base;
+      }
+      canvas.width = w;
+      canvas.height = h;
+      if (resDimLabel) resDimLabel.textContent = `${w} × ${h}`;
+    }
+
+    // Web Audio API & HTML5 Audio Element
+    let audioCtx = null;
+    let analyser = null;
+    let masterGain = null;
+    let mediaSource = null;
+    const htmlAudio = new Audio();
+    htmlAudio.crossOrigin = 'anonymous';
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = state.smoothing;
+
+        masterGain = audioCtx.createGain();
+        const volInput = document.getElementById('volumeSlider');
+        masterGain.gain.value = volInput ? parseFloat(volInput.value) : 0.85;
+
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        mediaSource = audioCtx.createMediaElementSource(htmlAudio);
+        mediaSource.connect(masterGain);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function loadAudioFile(file) {
+      if (!file) return;
+      initAudioContext();
+
+      const url = URL.createObjectURL(file);
+      htmlAudio.src = url;
+      htmlAudio.load();
+
+      state.hasAudio = true;
+      state.fileName = file.name;
+      state.audioFileObj = file;
+      const cleanName = file.name.replace(/\.[^/.]+$/, '');
+      document.getElementById('audioSourceLabel').textContent = file.name;
+
+      // Auto-fill song title if still default
+      const titleInput = document.getElementById('songTitleInput');
+      if (titleInput.value === 'Afternoon Clouds / 午後のくもり') {
+        titleInput.value = cleanName;
+        state.songTitle = cleanName;
+      }
+
+      htmlAudio.play().then(() => {
+        state.isPlaying = true;
+        syncPlayIcons();
+        updateStatus(`Memutar: ${cleanName}`, '#2B303A');
+      }).catch(() => {
+        state.isPlaying = false;
+        syncPlayIcons();
+        updateStatus('File siap — klik tombol Putar atau Render MP4', '#8DA2B5');
+      });
+    }
+
+    function togglePlayPause() {
+      if (!state.hasAudio) {
+        updateStatus('Unggah file audio terlebih dahulu', '#8DA2B5');
+        document.getElementById('audioInput').click();
+        return;
+      }
+      initAudioContext();
+      if (htmlAudio.paused) {
+        htmlAudio.play();
+        state.isPlaying = true;
+        updateStatus(`Memutar: ${state.fileName}`, '#2B303A');
+      } else {
+        htmlAudio.pause();
+        state.isPlaying = false;
+        updateStatus('Dijeda', '#8DA2B5');
+      }
+      syncPlayIcons();
+    }
+
+    htmlAudio.addEventListener('ended', () => {
+      if (state.loopPreview) {
+        htmlAudio.currentTime = 0;
+        htmlAudio.play().then(() => {
+          state.isPlaying = true;
+          syncPlayIcons();
+          updateStatus(`Looping: ${state.fileName}`, '#2B303A');
+        }).catch(() => {
+          state.isPlaying = false;
+          syncPlayIcons();
+        });
+        return;
+      }
+      state.isPlaying = false;
+      syncPlayIcons();
+      updateStatus('Lagu selesai', '#8DA2B5');
+    });
+
+    /* ========================================================================
+       3. OFFLINE DIRECT MP4 RENDERER (WEBCODECS + MP4-MUXER + RADIX-2 FFT)
+       ======================================================================== */
+    const codecBadge = document.getElementById('codecBadge');
+    const supportsWebCodecs = typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined';
+
+    if (supportsWebCodecs) {
+      codecBadge.textContent = 'WebCodecs MP4';
+      codecBadge.style.backgroundColor = '#EFECE5';
+    } else {
+      codecBadge.textContent = 'Browser Tidak Mendukung';
+      codecBadge.title = 'Gunakan Chrome, Edge, atau Safari versi terbaru untuk direct render MP4.';
+    }
+
+    // Fast In-Place Radix-2 Cooley-Tukey FFT for Offline Audio Analysis
+    function fftRadix2(re, im) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+          let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+          tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+        }
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = (-2 * Math.PI) / len;
+        const wlenRe = Math.cos(ang);
+        const wlenIm = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1, wIm = 0;
+          for (let j = 0; j < len / 2; j++) {
+            const uRe = re[i + j], uIm = im[i + j];
+            const vRe = re[i + j + len / 2] * wRe - im[i + j + len / 2] * wIm;
+            const vIm = re[i + j + len / 2] * wIm + im[i + j + len / 2] * wRe;
+            re[i + j] = uRe + vRe;
+            im[i + j] = uIm + vIm;
+            re[i + j + len / 2] = uRe - vRe;
+            im[i + j + len / 2] = uIm - vIm;
+            const nextWRe = wRe * wlenRe - wIm * wlenIm;
+            wIm = wRe * wlenIm + wIm * wlenRe;
+            wRe = nextWRe;
+          }
+        }
+      }
+    }
+
+    // Precompute Hann window for FFT size 2048
+    const OFFLINE_FFT_SIZE = 2048;
+    const HANN_WINDOW = new Float32Array(OFFLINE_FFT_SIZE);
+    for (let i = 0; i < OFFLINE_FFT_SIZE; i++) {
+      HANN_WINDOW[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (OFFLINE_FFT_SIZE - 1)));
+    }
+
+    async function findSupportedH264Config(width, height, fps, bitrate) {
+      // Include High/Main/Baseline profiles up to Level 5.2 for 4K 60fps support
+      const is4K = Math.max(width, height) > 2048;
+      const codecs = is4K
+        ? ['avc1.640034', 'avc1.640033', 'avc1.4d0033', 'avc1.420033', 'avc1.640032', 'avc1.64002a']
+        : ['avc1.64002a', 'avc1.640033', 'avc1.4d002a', 'avc1.42002a', 'avc1.640028', 'avc1.42001f'];
+      for (const codec of codecs) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate,
+          framerate: fps,
+          avc: { format: 'avc' },
+        };
+        try {
+          const res = await VideoEncoder.isConfigSupported(cfg);
+          if (res.supported) return cfg;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function renderVideoOffline() {
+      if (state.isRendering) return;
+      if (!supportsWebCodecs) {
+        updateStatus('Browser ini belum mendukung WebCodecs MP4 (gunakan Chrome/Edge/Safari terbaru)', '#E06C75');
+        return;
+      }
+
+      if (!state.hasAudio || !state.audioFileObj) {
+        updateStatus('Unggah file audio terlebih dahulu sebelum render MP4', '#E06C75');
+        return;
+      }
+
+      // Pause live preview while rendering
+      if (state.isPlaying) {
+        state.isPlaying = false;
+        htmlAudio.pause();
+        syncPlayIcons();
+      }
+
+      state.isRendering = true;
+      state.renderCancelled = false;
+      renderOverlay.classList.remove('hidden');
+      renderProgressBar.style.width = '0%';
+      renderPctText.textContent = '0%';
+      renderDetailText.textContent = 'Mendekode audio...';
+      updateStatus('Memulai direct render MP4...', '#2B303A');
+
+      try {
+        initAudioContext();
+
+        // 1. Decode uploaded audio file
+        const arrayBuf = await state.audioFileObj.arrayBuffer();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuf.slice(0));
+
+        if (state.renderCancelled) throw new Error('CANCELLED');
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const fps = Math.min(60, Math.max(24, state.fps));
+        const duration = audioBuffer.duration;
+        const totalFrames = Math.ceil(duration * fps);
+        const sampleRate = audioBuffer.sampleRate;
+        const numChannels = Math.min(2, audioBuffer.numberOfChannels);
+        const bitrate = state.videoBitrate;
+
+        // 2. Check H.264 Video & AAC Audio Encoder Support
+        const videoConfig = await findSupportedH264Config(w, h, fps, bitrate);
+        if (!videoConfig) {
+          throw new Error('Codec H.264 tidak didukung pada resolusi/FPS ini di browser Anda (coba turunkan ke 1080p atau 30 FPS).');
+        }
+
+        const audioConfig = {
+          codec: 'mp4a.40.2',
+          numberOfChannels: numChannels,
+          sampleRate,
+          bitrate: state.audioBitrate,
+        };
+        const audioSupport = await AudioEncoder.isConfigSupported(audioConfig);
+        const includeAudio = !!(audioSupport && audioSupport.supported);
+
+        // 3. Setup MP4 Muxer
+        const target = new Mp4Muxer.ArrayBufferTarget();
+        const muxer = new Mp4Muxer.Muxer({
+          target,
+          video: { codec: 'avc', width: w, height: h },
+          audio: includeAudio ? { codec: 'aac', numberOfChannels: numChannels, sampleRate } : undefined,
+          fastStart: 'in-memory',
+        });
+
+        const videoEncoder = new VideoEncoder({
+          output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+          error: (e) => { throw e; },
+        });
+        videoEncoder.configure(videoConfig);
+
+        // 4. Encode Audio Track first (very fast offline)
+        if (includeAudio) {
+          renderDetailText.textContent = 'Mengenkode trek audio (AAC)...';
+          const audioEncoder = new AudioEncoder({
+            output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+            error: (e) => { throw e; },
+          });
+          audioEncoder.configure(audioConfig);
+
+          const chunkFrames = 4096;
+          const totalSamples = audioBuffer.length;
+          const ch0 = audioBuffer.getChannelData(0);
+          const ch1 = numChannels > 1 ? audioBuffer.getChannelData(1) : ch0;
+
+          for (let offset = 0; offset < totalSamples; offset += chunkFrames) {
+            if (state.renderCancelled) {
+              audioEncoder.close();
+              videoEncoder.close();
+              throw new Error('CANCELLED');
+            }
+            const len = Math.min(chunkFrames, totalSamples - offset);
+            const planar = new Float32Array(len * numChannels);
+            planar.set(ch0.subarray(offset, offset + len), 0);
+            if (numChannels > 1) {
+              planar.set(ch1.subarray(offset, offset + len), len);
+            }
+            const audioData = new AudioData({
+              format: 'f32-planar',
+              sampleRate,
+              numberOfFrames: len,
+              numberOfChannels: numChannels,
+              timestamp: Math.round((offset / sampleRate) * 1_000_000),
+              data: planar,
+            });
+            audioEncoder.encode(audioData);
+            audioData.close();
+          }
+          await audioEncoder.flush();
+          audioEncoder.close();
+        }
+
+        // 5. Prepare mono mixdown for offline FFT analysis
+        const mono = new Float32Array(audioBuffer.length);
+        const c0 = audioBuffer.getChannelData(0);
+        if (audioBuffer.numberOfChannels > 1) {
+          const c1 = audioBuffer.getChannelData(1);
+          for (let i = 0; i < mono.length; i++) mono[i] = (c0[i] + c1[i]) * 0.5;
+        } else {
+          mono.set(c0);
+        }
+
+        const re = new Float32Array(OFFLINE_FFT_SIZE);
+        const im = new Float32Array(OFFLINE_FFT_SIZE);
+        const prevMag = new Float32Array(OFFLINE_FFT_SIZE / 2);
+        const freqData = new Uint8Array(OFFLINE_FFT_SIZE / 2);
+        const timeData = new Uint8Array(OFFLINE_FFT_SIZE / 2);
+
+        // Reset visual smoothing buffers for clean start
+        smoothedBars.fill(0);
+        smoothBass = 0;
+        let offlineDrift = 0;
+        const dt = 1 / fps;
+        const minDb = -100;
+        const maxDb = -30;
+        const dbRange = maxDb - minDb;
+
+        // 6. Offline Frame-by-Frame Render Loop
+        for (let frameIdx = 0; frameIdx < totalFrames; frameIdx++) {
+          if (state.renderCancelled) {
+            videoEncoder.close();
+            throw new Error('CANCELLED');
+          }
+
+          const timeSec = frameIdx / fps;
+          const centerSample = Math.floor(timeSec * sampleRate);
+          const startSample = centerSample - (OFFLINE_FFT_SIZE >> 1);
+
+          // Populate time domain & windowed FFT buffer
+          for (let i = 0; i < OFFLINE_FFT_SIZE; i++) {
+            const sIdx = startSample + i;
+            const sVal = (sIdx >= 0 && sIdx < mono.length) ? mono[sIdx] : 0;
+            re[i] = sVal * HANN_WINDOW[i];
+            im[i] = 0;
+            if (i < timeData.length) {
+              timeData[i] = Math.max(0, Math.min(255, Math.round((sVal * 0.5 + 0.5) * 255)));
+            }
+          }
+
+          fftRadix2(re, im);
+
+          // Convert FFT magnitudes to smoothed byte frequency data (0..255)
+          const sm = state.smoothing;
+          for (let b = 0; b < freqData.length; b++) {
+            const mag = Math.sqrt(re[b] * re[b] + im[b] * im[b]) / (OFFLINE_FFT_SIZE * 0.5);
+            prevMag[b] = sm * prevMag[b] + (1 - sm) * mag;
+            const db = 20 * Math.log10(prevMag[b] + 1e-12);
+            const norm = (db - minDb) / dbRange;
+            freqData[b] = Math.max(0, Math.min(255, Math.round(norm * 255)));
+          }
+
+          offlineDrift += dt;
+          const progress = Math.min(1, timeSec / duration);
+
+          // Draw frame onto canvas (isExport = true hides interactive selection guides)
+          drawScene(freqData, timeData, progress, offlineDrift, sampleRate, true);
+
+          // Encode VideoFrame
+          const timestampUs = Math.round(timeSec * 1_000_000);
+          const durationUs = Math.round(dt * 1_000_000);
+          const vFrame = new VideoFrame(canvas, { timestamp: timestampUs, duration: durationUs });
+          videoEncoder.encode(vFrame, { keyFrame: frameIdx % (fps * 2) === 0 });
+          vFrame.close();
+
+          // Backpressure & UI yield every few frames
+          if (videoEncoder.encodeQueueSize > 8 || frameIdx % 5 === 0) {
+            const pct = Math.min(99, Math.round((frameIdx / totalFrames) * 100));
+            renderProgressBar.style.width = `${pct}%`;
+            renderPctText.textContent = `${pct}%`;
+            renderDetailText.textContent = `Frame ${frameIdx + 1} / ${totalFrames} (${fps} FPS • ${w}×${h})`;
+            while (videoEncoder.encodeQueueSize > 12 && !state.renderCancelled) {
+              await new Promise(r => setTimeout(r, 8));
+            }
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        // 7. Finalize & Download / Native Save As MP4
+        renderDetailText.textContent = 'Menyelesaikan & membungkus file MP4...';
+        renderProgressBar.style.width = '99%';
+        renderPctText.textContent = '99%';
+
+        await videoEncoder.flush();
+        videoEncoder.close();
+        muxer.finalize();
+
+        const safeTitle = (state.songTitle || 'kumori_visualizer').replace(/[^a-zA-Z0-9_\-\u3040-\u30ff\u4e00-\u9faf]+/g, '_');
+        const resTag = state.resolution === 2160 ? '4K' : `${state.resolution}p`;
+        const fileName = `Kumori_${safeTitle}_${resTag}_${fps}fps.mp4`;
+
+        if (window.__TAURI__?.core?.invoke) {
+          // Mode Aplikasi Windows (Tauri) -> Dialog Save As Native
+          renderDetailText.textContent = 'Memilih lokasi simpan MP4...';
+          const mp4Bytes = new Uint8Array(target.buffer);
+          const asciiFileName = fileName.replace(/[^\x20-\x7E]/g, '').replace(/_+/g, '_');
+          const savedPath = await window.__TAURI__.core.invoke(
+            'save_mp4_dialog',
+            mp4Bytes,
+            { headers: { 'x-file-name': asciiFileName } }
+          );
+
+          renderProgressBar.style.width = '100%';
+          renderPctText.textContent = '100%';
+          if (savedPath) {
+            updateStatus(`Tersimpan! File MP4 ${resTag} (${fps} FPS) berhasil disimpan.`, '#2B303A');
+          } else {
+            updateStatus('Penyimpanan file MP4 dibatalkan.', '#8DA2B5');
+          }
+        } else {
+          // Mode Browser Biasa -> Download standar
+          const blob = new Blob([target.buffer], { type: 'video/mp4' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 6000);
+
+          renderProgressBar.style.width = '100%';
+          renderPctText.textContent = '100%';
+          updateStatus(`Render selesai! File MP4 ${resTag} (${fps} FPS) telah diunduh.`, '#2B303A');
+        }
+      } catch (err) {
+        if (err && err.message === 'CANCELLED') {
+          updateStatus('Render MP4 dibatalkan.', '#8DA2B5');
+        } else {
+          console.error(err);
+          updateStatus(`Gagal render MP4: ${err.message || 'Kesalahan encoder'}`, '#E06C75');
+        }
+      } finally {
+        state.isRendering = false;
+        renderOverlay.classList.add('hidden');
+      }
+    }
+
+    /* ========================================================================
+       4. CANVAS DRAWING — JAPANESE MINIMALIST AESTHETIC & LOG FREQUENCY MAPPING
+       ======================================================================== */
+    let smoothedBars = new Float32Array(72);
+    let smoothBass = 0;
+    let lastFrameTime = performance.now();
+    let driftTime = 0;
+
+    // Bounding boxes recorded every frame for interactive hit-testing & resize handles
+    const elementBoxes = {
+      logo:       { x: 0, y: 0, w: 0, h: 0 },
+      title:      { x: 0, y: 0, w: 0, h: 0 },
+      tag:        { x: 0, y: 0, w: 0, h: 0 },
+      visualizer: { x: 0, y: 0, w: 0, h: 0 },
+      progress:   { x: 0, y: 0, w: 0, h: 0 },
+      motif1:     { x: 0, y: 0, w: 0, h: 0 },
+      motif2:     { x: 0, y: 0, w: 0, h: 0 },
+      motif3:     { x: 0, y: 0, w: 0, h: 0 },
+      motif4:     { x: 0, y: 0, w: 0, h: 0 },
+    };
+
+    const dragState = {
+      mode: null,      // 'move' | 'resize' | null
+      target: null,    // 'logo' | 'title' | 'visualizer' | 'progress'
+      startX: 0,
+      startY: 0,
+      origX: 0.5,
+      origY: 0.5,
+      origScale: 1.0,
+      snappedX: false,
+    };
+
+    const EQ_CENTER_FREQS = [60, 250, 1000, 4000, 12000];
+    const EQ_LOG_FREQS = EQ_CENTER_FREQS.map(f => Math.log10(f));
+
+    // Smoothly interpolate 5-Band EQ gain at any frequency (in log-Hz space)
+    function getEqGainAtFreq(freqHz) {
+      const bands = state.eqBands;
+      const lf = Math.log10(Math.max(20, freqHz));
+      if (lf <= EQ_LOG_FREQS[0]) return bands[0];
+      if (lf >= EQ_LOG_FREQS[4]) return bands[4];
+      for (let i = 0; i < 4; i++) {
+        if (lf >= EQ_LOG_FREQS[i] && lf <= EQ_LOG_FREQS[i + 1]) {
+          const t = (lf - EQ_LOG_FREQS[i]) / (EQ_LOG_FREQS[i + 1] - EQ_LOG_FREQS[i]);
+          // Cosine interpolation for smooth graphic EQ curve
+          const mu = (1 - Math.cos(t * Math.PI)) * 0.5;
+          return bands[i] * (1 - mu) + bands[i + 1] * mu;
+        }
+      }
+      return 1.0;
+    }
+
+    // Map bar index i of count logarithmically across [state.minFreq, state.maxFreq] + apply 5-Band EQ
+    function sampleFrequencyRange(freqData, barIdx, totalBars, customSampleRate) {
+      if (!freqData || !freqData.length) return 0;
+      const sampleRate = customSampleRate || (audioCtx ? audioCtx.sampleRate : 44100);
+      const nyquist = sampleRate / 2;
+      const binCount = freqData.length;
+
+      const minF = Math.max(20, state.minFreq);
+      const maxF = Math.min(nyquist, Math.max(minF + 50, state.maxFreq));
+
+      const t0 = barIdx / totalBars;
+      const t1 = (barIdx + 1) / totalBars;
+
+      // Logarithmic frequency boundaries for balanced low-to-high visual distribution
+      const fStart = minF * Math.pow(maxF / minF, t0);
+      const fEnd   = minF * Math.pow(maxF / minF, t1);
+      const fCenter = Math.sqrt(fStart * fEnd);
+
+      const binStart = Math.max(0, Math.floor((fStart / nyquist) * binCount));
+      const binEnd   = Math.min(binCount - 1, Math.max(binStart, Math.floor((fEnd / nyquist) * binCount)));
+
+      let sum = 0;
+      let n = 0;
+      for (let b = binStart; b <= binEnd; b++) {
+        sum += freqData[b];
+        n++;
+      }
+      const baseVal = n > 0 ? (sum / (n * 255)) : 0;
+      return baseVal * getEqGainAtFreq(fCenter);
+    }
+
+    // Draw flat 2D minimalist cloud & eighth musical note emblem (64x48 viewBox)
+    function drawVectorCloudLogo(cx, cy, scale, primaryColor, accentColor) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.translate(-32, -24);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Cloud silhouette outline
+      const cloudPath = new Path2D('M18 38H44C50.6274 38 56 32.6274 56 26C56 20.1 51.7 15.2 46 14.2C44.2 8.9 39.2 5 33.2 5C25.9 5 20 10.9 20 18.2C20 18.7 20 19.2 20.1 19.7C14.4 20.4 10 25.2 10 31C10 34.9 13.6 38 18 38Z');
+      ctx.strokeStyle = primaryColor;
+      ctx.lineWidth = 3.2;
+      ctx.stroke(cloudPath);
+
+      // Eighth musical note stem & flag
+      const noteStemPath = new Path2D('M36 30V11L46 15');
+      ctx.strokeStyle = primaryColor;
+      ctx.lineWidth = 3.2;
+      ctx.stroke(noteStemPath);
+
+      // Musical note head
+      ctx.beginPath();
+      ctx.arc(32.5, 30, 4, 0, Math.PI * 2);
+      ctx.fillStyle = primaryColor;
+      ctx.fill();
+
+      // Subtle muted blue-grey curved accent
+      const accentCurvePath = new Path2D('M24 38H34C38 38 41 35.5 42.5 32.5');
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 3.2;
+      ctx.stroke(accentCurvePath);
+
+      ctx.restore();
+    }
+
+    function drawJapaneseCloudMotifs(w, h, accentColor, mistColor, bassBoost, resScale) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      const drift = Math.sin(driftTime * 0.4) * 14 * resScale;
+      const sway = bassBoost * 10 * resScale;
+      const ratioMul = state.ratio === '9:16' ? 0.72 : 1;
+
+      Object.keys(MOTIF_CONFIGS).forEach((key) => {
+        if (!state.visible[key]) {
+          elementBoxes[key] = { x: 0, y: 0, w: 0, h: 0 };
+          return;
+        }
+        const cfg = MOTIF_CONFIGS[key];
+        const pos = state.layout[key];
+        const mScale = pos.scale * resScale;
+        const width = cfg.baseW * ratioMul * mScale;
+        const gapY = 12 * mScale;
+        const cx = pos.x * w + drift * cfg.driftMul;
+        const cy = pos.y * h + sway * cfg.swayMul;
+
+        const col = state.customColors[key] || (cfg.useAccent ? accentColor : mistColor);
+        const lw = Math.max(1.5, cfg.baseLineW * mScale);
+
+        const xStart = cx - (width * 0.5) * cfg.dir;
+        const xEnd   = cx + (width * 0.5) * cfg.dir;
+
+        // Main kasumi horizontal stroke
+        ctx.save();
+        ctx.globalAlpha = state.customColors[key] ? 0.9 : (cfg.useAccent ? 0.55 : 0.85);
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = lw;
+
+        ctx.beginPath();
+        ctx.moveTo(xStart, cy - gapY * 0.5);
+        ctx.lineTo(xEnd - cfg.dir * (16 * mScale), cy - gapY * 0.5);
+        ctx.stroke();
+
+        // Small minimalist dot accent at the tip
+        ctx.beginPath();
+        ctx.arc(xEnd - cfg.dir * (4 * mScale), cy - gapY * 0.5, 2.4 * mScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Secondary offset mist line below
+        ctx.globalAlpha *= 0.6;
+        ctx.beginPath();
+        ctx.moveTo(xStart + cfg.dir * (width * 0.24), cy + gapY * 0.5);
+        ctx.lineTo(xEnd, cy + gapY * 0.5);
+        ctx.stroke();
+        ctx.restore();
+
+        const boxH = Math.max(gapY + 14 * mScale, 28 * resScale);
+        elementBoxes[key] = {
+          x: cx - width / 2,
+          y: cy - boxH / 2,
+          w: width,
+          h: boxH,
+        };
+      });
+
+      ctx.restore();
+    }
+
+    // Subtle Japanese editorial hairline frame & corner ticks
+    function drawEditorialFrame(w, h, mistColor, accentColor, resScale) {
+      const inset = Math.round(42 * resScale);
+      const tick = Math.round(14 * resScale);
+      ctx.save();
+      ctx.strokeStyle = mistColor;
+      ctx.lineWidth = Math.max(1, 1.4 * resScale);
+      ctx.globalAlpha = state.darkCanvas ? 0.5 : 0.85;
+      ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+
+      // Crisp corner registration marks
+      ctx.strokeStyle = accentColor;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = Math.max(1.5, 2 * resScale);
+      const corners = [
+        [inset, inset, 1, 1],
+        [w - inset, inset, -1, 1],
+        [inset, h - inset, 1, -1],
+        [w - inset, h - inset, -1, -1],
+      ];
+      for (const [cx, cy, dx, dy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * tick);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + dx * tick, cy);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Draw background (solid color OR cover-scaled custom image with blur & dim overlay)
+    function drawBackground(w, h) {
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, w, h);
+
+      if (state.bgImage) {
+        ctx.save();
+        const img = state.bgImage;
+        const imgRatio = img.width / img.height;
+        const canvasRatio = w / h;
+        let drawW, drawH, offsetX, offsetY;
+
+        if (imgRatio > canvasRatio) {
+          drawH = h;
+          drawW = h * imgRatio;
+          offsetX = (w - drawW) / 2;
+          offsetY = 0;
+        } else {
+          drawW = w;
+          drawH = w / imgRatio;
+          offsetX = 0;
+          offsetY = (h - drawH) / 2;
+        }
+
+        // Expand slightly when blurred so edges stay clean without dark halos
+        const pad = state.bgBlur > 0 ? state.bgBlur * 2 : 0;
+        if (state.bgBlur > 0) {
+          ctx.filter = `blur(${state.bgBlur}px)`;
+        }
+        ctx.drawImage(img, offsetX - pad, offsetY - pad, drawW + pad * 2, drawH + pad * 2);
+        ctx.restore();
+
+        // Optional dim/tint overlay for legibility
+        if (state.bgDim > 0) {
+          ctx.save();
+          ctx.fillStyle = state.darkCanvas
+            ? `rgba(20, 23, 28, ${state.bgDim / 100})`
+            : `rgba(247, 246, 242, ${state.bgDim / 100})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+      }
+    }
+
+    // Shared pure scene renderer for both Live Preview and Offline MP4 Export
+    function drawScene(freqData, timeData, progress, currentDrift, sampleRate, isExport = false) {
+      const primaryColor = state.darkCanvas ? '#F7F6F2' : '#242933';
+      const accentColor  = state.darkCanvas ? '#B0C4D8' : '#7F95AA';
+      const mistColor    = state.darkCanvas ? 'rgba(247, 246, 242, 0.20)' : '#DDE3E8';
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const minDim = Math.min(w, h);
+      const resScale = minDim / 1080; // Resolution-independent visual sizing (720p, 1080p, 4K)
+
+      // 1. Background (Solid or Custom Image) + Subtle Editorial Frame
+      drawBackground(w, h);
+      drawEditorialFrame(w, h, mistColor, accentColor, resScale);
+
+      // 2. Visual interpolation factor driven by Smoothing slider
+      const lerpFactor = Math.max(0.04, 1 - state.smoothing * 0.92);
+
+      // Compute smooth low-frequency energy for gentle motif response
+      const targetBass = sampleFrequencyRange(freqData, 0, 10, sampleRate) * state.sensitivity;
+      smoothBass += (targetBass - smoothBass) * lerpFactor;
+
+      // Temporarily bind driftTime for motif helper
+      const prevDrift = driftTime;
+      driftTime = currentDrift;
+
+      // 3. Subtle Japanese cloud-line motifs near edges
+      drawJapaneseCloudMotifs(w, h, accentColor, mistColor, smoothBass, resScale);
+
+      // 4. Layout positions from movable/resizable state
+      const isVertical = state.ratio === '9:16';
+      const logoPos  = state.layout.logo;
+      const titlePos = state.layout.title;
+      const tagPos   = state.layout.tag;
+      const visPos   = state.layout.visualizer;
+      const progPos  = state.layout.progress;
+
+      const logoCX  = logoPos.x * w;
+      const logoCY  = logoPos.y * h;
+      const titleCX = titlePos.x * w;
+      const titleCY = titlePos.y * h;
+      const tagCX   = tagPos.x * w;
+      const tagCY   = tagPos.y * h;
+      const visCX   = visPos.x * w;
+      const visCY   = visPos.y * h;
+      const progCX  = progPos.x * w;
+      const progCY  = progPos.y * h;
+
+      // 5. Visualizer Layer (Resizable + Configurable Waveform Width & Thickness)
+      const vScale = visPos.scale;
+      const thickMul = state.waveThickness;
+      const visPrimary = state.customColors.visualizer || primaryColor;
+      const visAccent = state.customColors.visualizer || accentColor;
+
+      if (!state.visible.visualizer) {
+        elementBoxes.visualizer = { x: 0, y: 0, w: 0, h: 0 };
+      } else if (state.style === 'circle') {
+        const baseRadius = minDim * (isVertical ? 0.16 : 0.18) * vScale;
+        const maxBarLen = minDim * 0.11 * vScale;
+        const barsCount = 64;
+        ctx.save();
+        ctx.translate(visCX, visCY);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(8, baseRadius - 8 * resScale), 0, Math.PI * 2);
+        ctx.strokeStyle = mistColor;
+        ctx.lineWidth = Math.max(1.5, 2 * resScale * thickMul);
+        ctx.stroke();
+
+        for (let i = 0; i < barsCount; i++) {
+          const mirrorIdx = i < barsCount / 2 ? i : (barsCount - 1 - i);
+          const raw = sampleFrequencyRange(freqData, mirrorIdx, barsCount / 2, sampleRate) * state.sensitivity;
+          smoothedBars[i] += (raw - smoothedBars[i]) * lerpFactor;
+
+          const angle = (i / barsCount) * Math.PI * 2 - Math.PI / 2;
+          const barLen = 6 * resScale + Math.min(1.4, smoothedBars[i]) * maxBarLen;
+          const x1 = Math.cos(angle) * baseRadius;
+          const y1 = Math.sin(angle) * baseRadius;
+          const x2 = Math.cos(angle) * (baseRadius + barLen);
+          const y2 = Math.sin(angle) * (baseRadius + barLen);
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = i % 2 === 0 ? visPrimary : visAccent;
+          ctx.lineWidth = Math.max(2, 3.5 * resScale * thickMul);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const boxR = baseRadius + maxBarLen * 0.65;
+        elementBoxes.visualizer = { x: visCX - boxR, y: visCY - boxR, w: boxR * 2, h: boxR * 2 };
+      } else if (state.style === 'bars') {
+        const halfBars = 34;
+        const totalVisW = w * (state.waveWidth / 100) * vScale;
+        const step = totalVisW / (halfBars * 2);
+        const barW = Math.max(2, step * 0.32 * thickMul);
+        const maxBarH = minDim * 0.145 * vScale;
+
+        ctx.save();
+        // Subtle center baseline so quiet passages remain crisp & intentional
+        ctx.beginPath();
+        ctx.moveTo(visCX - totalVisW / 2, visCY);
+        ctx.lineTo(visCX + totalVisW / 2, visCY);
+        ctx.strokeStyle = mistColor;
+        ctx.lineWidth = Math.max(1, 1.5 * resScale);
+        ctx.stroke();
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < halfBars; i++) {
+          const raw = sampleFrequencyRange(freqData, i, halfBars, sampleRate) * state.sensitivity;
+          smoothedBars[i] += (raw - smoothedBars[i]) * lerpFactor;
+
+          const barH = 5 * resScale + Math.min(1.5, smoothedBars[i]) * maxBarH;
+          const offset = (i + 0.5) * step;
+          const color = i % 3 === 0 ? visAccent : visPrimary;
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = barW;
+
+          ctx.beginPath();
+          ctx.moveTo(visCX + offset, visCY - barH / 2);
+          ctx.lineTo(visCX + offset, visCY + barH / 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(visCX - offset, visCY - barH / 2);
+          ctx.lineTo(visCX - offset, visCY + barH / 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const boxH = Math.max(64 * resScale, maxBarH * 1.15);
+        elementBoxes.visualizer = { x: visCX - totalVisW / 2, y: visCY - boxH / 2, w: totalVisW, h: boxH };
+      } else if (state.style === 'wave') {
+        const waveW = w * (state.waveWidth / 100) * vScale;
+        const startX = visCX - waveW / 2;
+        const eqAvg = (state.eqBands[0] + state.eqBands[1] + state.eqBands[2] + state.eqBands[3] + state.eqBands[4]) / 5;
+        const amp = minDim * 0.08 * state.sensitivity * eqAvg * vScale;
+
+        const drawWaveLayer = (color, lineW, phaseShift, scaleAmp) => {
+          ctx.beginPath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = Math.max(1.5, lineW * resScale * thickMul);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const points = 96;
+          for (let i = 0; i <= points; i++) {
+            const t = i / points;
+            const x = startX + t * waveW;
+            const env = Math.sin(t * Math.PI);
+            const sampleIdx = Math.floor(t * (timeData.length - 1));
+            const v = ((timeData[sampleIdx] - 128) / 128) * amp * scaleAmp;
+            const gentleIdle = Math.sin(t * Math.PI * 4 + currentDrift * 1.8 + phaseShift) * 4 * resScale * vScale;
+            const y = visCY + (v + gentleIdle) * env;
+
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+
+        drawWaveLayer(visAccent, 2.6, 1.4, 0.72);
+        drawWaveLayer(visPrimary, 3.4, 0, 1.0);
+
+        const boxH = Math.max(70 * resScale, amp * 1.7);
+        elementBoxes.visualizer = { x: visCX - waveW / 2, y: visCY - boxH / 2, w: waveW, h: boxH };
+      }
+
+      driftTime = prevDrift;
+
+      // 6. Central Emblem (Custom PNG or Flat 2D Vector Cloud-Note)
+      if (!state.visible.logo) {
+        elementBoxes.logo = { x: 0, y: 0, w: 0, h: 0 };
+      } else {
+        const logoScale = resScale * (state.style === 'circle' ? 2.1 : 2.6) * logoPos.scale;
+        let logoBoxW = 64 * logoScale;
+        let logoBoxH = 48 * logoScale;
+        if (state.customLogoImg) {
+          const targetSize = 64 * logoScale;
+          const aspect = state.customLogoImg.width / state.customLogoImg.height;
+          logoBoxW = aspect >= 1 ? targetSize : targetSize * aspect;
+          logoBoxH = aspect >= 1 ? targetSize / aspect : targetSize;
+          ctx.drawImage(state.customLogoImg, logoCX - logoBoxW / 2, logoCY - logoBoxH / 2, logoBoxW, logoBoxH);
+        } else {
+          const logoPrimary = state.customColors.logo || primaryColor;
+          drawVectorCloudLogo(logoCX, logoCY, logoScale, logoPrimary, accentColor);
+        }
+        elementBoxes.logo = { x: logoCX - logoBoxW / 2, y: logoCY - logoBoxH / 2, w: logoBoxW, h: logoBoxH };
+      }
+
+      // 7. Typography: Song Title, Minimal Divider & Artist
+      if (!state.visible.title) {
+        elementBoxes.title = { x: 0, y: 0, w: 0, h: 0 };
+      } else {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const titleFontSize = Math.round(minDim * (isVertical ? 0.046 : 0.044) * titlePos.scale);
+        const artistFontSize = Math.round(minDim * 0.022 * titlePos.scale);
+        const artistOffsetY = (isVertical ? 60 : 54) * resScale * titlePos.scale;
+
+        ctx.font = `600 ${titleFontSize}px "Noto Sans JP", "Inter", sans-serif`;
+        ctx.fillStyle = state.customColors.title || primaryColor;
+        const titleText = state.songTitle || 'Untitled';
+        const titleW = ctx.measureText(titleText).width;
+        ctx.fillText(titleText, titleCX, titleCY - artistOffsetY * 0.42);
+
+        // Minimalist editorial hairline rule between Title and Artist
+        const divW = 34 * resScale * titlePos.scale;
+        const divY = titleCY + artistOffsetY * 0.14;
+        ctx.save();
+        ctx.strokeStyle = state.customColors.artist || accentColor;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = Math.max(1.2, 1.8 * resScale * titlePos.scale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(titleCX - divW / 2, divY);
+        ctx.lineTo(titleCX + divW / 2, divY);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = `400 ${artistFontSize}px "Noto Sans JP", "Inter", sans-serif`;
+        ctx.fillStyle = state.customColors.artist || accentColor;
+        const artistText = state.artistName || 'Kumori / くもり';
+        const artistW = ctx.measureText(artistText).width;
+        ctx.fillText(artistText, titleCX, titleCY + artistOffsetY * 0.68);
+        ctx.restore();
+
+        const tBoxW = Math.max(titleW, artistW, 160 * resScale) + 32 * resScale;
+        const tBoxH = titleFontSize + artistOffsetY + artistFontSize * 0.8;
+        elementBoxes.title = { x: titleCX - tBoxW / 2, y: titleCY - tBoxH / 2, w: tBoxW, h: tBoxH };
+      }
+
+      // 8. Minimal Thin Progress Line + Playhead Dot (Standalone Bar)
+      if (!state.visible.progress) {
+        elementBoxes.progress = { x: 0, y: 0, w: 0, h: 0 };
+      } else {
+        const progW = w * (isVertical ? 0.66 : 0.48) * progPos.scale;
+        const lineW = Math.max(2, 2.6 * resScale * Math.min(1.8, progPos.scale));
+        const progColor = state.customColors.progress || primaryColor;
+        const startX = progCX - progW / 2;
+        const tipX = startX + progW * Math.min(1, Math.max(0, progress));
+
+        ctx.beginPath();
+        ctx.moveTo(startX, progCY);
+        ctx.lineTo(progCX + progW / 2, progCY);
+        ctx.strokeStyle = mistColor;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        if (progress > 0) {
+          ctx.beginPath();
+          ctx.moveTo(startX, progCY);
+          ctx.lineTo(tipX, progCY);
+          ctx.strokeStyle = progColor;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+        }
+
+        // Crisp minimal playhead indicator dot
+        const dotR = Math.max(3, 4.5 * resScale * Math.min(1.6, progPos.scale));
+        ctx.beginPath();
+        ctx.arc(tipX, progCY, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = progColor;
+        ctx.fill();
+
+        const pBoxH = Math.max(24 * resScale, dotR * 2 + 16 * resScale);
+        elementBoxes.progress = { x: startX, y: progCY - pBoxH / 2, w: progW, h: pBoxH };
+      }
+
+      // 8b. Tag / Handle Text (Standalone Movable & Resizable Label Imprint)
+      if (!state.visible.tag || !(state.handle || '').trim()) {
+        elementBoxes.tag = { x: 0, y: 0, w: 0, h: 0 };
+      } else {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tagFontSize = Math.round(minDim * 0.0185 * tagPos.scale);
+        ctx.font = `500 ${tagFontSize}px "Inter", "Noto Sans JP", sans-serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(2 * resScale)}px`;
+        ctx.fillStyle = state.customColors.tag || accentColor;
+        const tagText = state.handle;
+        const tagW = ctx.measureText(tagText).width;
+        ctx.fillText(tagText, tagCX, tagCY);
+        ctx.restore();
+
+        const tagBoxW = Math.max(tagW, 90 * resScale) + 28 * resScale;
+        const tagBoxH = tagFontSize + 18 * resScale;
+        elementBoxes.tag = { x: tagCX - tagBoxW / 2, y: tagCY - tagBoxH / 2, w: tagBoxW, h: tagBoxH };
+      }
+
+      // 9. Interactive Selection Box, Resize Handle & Center Snap Guide (Preview Only)
+      if (!isExport && state.selectedEl && state.visible[state.selectedEl] && elementBoxes[state.selectedEl] && elementBoxes[state.selectedEl].w > 0) {
+        const b = elementBoxes[state.selectedEl];
+        const pad = 12 * resScale;
+        const bx = b.x - pad;
+        const by = b.y - pad;
+        const bw = b.w + pad * 2;
+        const bh = b.h + pad * 2;
+
+        ctx.save();
+        // Vertical center snap guideline
+        if (dragState.snappedX) {
+          ctx.beginPath();
+          ctx.setLineDash([8 * resScale, 6 * resScale]);
+          ctx.strokeStyle = '#8DA2B5';
+          ctx.lineWidth = 2 * resScale;
+          ctx.moveTo(w / 2, 0);
+          ctx.lineTo(w / 2, h);
+          ctx.stroke();
+        }
+
+        // Dashed selection border
+        ctx.setLineDash([8 * resScale, 6 * resScale]);
+        ctx.strokeStyle = state.darkCanvas ? 'rgba(247,246,242,0.85)' : 'rgba(43,48,58,0.75)';
+        ctx.lineWidth = 2 * resScale;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.setLineDash([]);
+
+        // Label badge on top-left
+        const badgeFont = Math.round(13 * resScale);
+        ctx.font = `600 ${badgeFont}px "Inter", sans-serif`;
+        const lbl = EL_LABELS[state.selectedEl] || state.selectedEl;
+        const lblW = ctx.measureText(lbl).width + 16 * resScale;
+        const lblH = 22 * resScale;
+        ctx.fillStyle = state.darkCanvas ? '#F7F6F2' : '#2B303A';
+        ctx.beginPath();
+        ctx.roundRect(bx, by - lblH - 4 * resScale, lblW, lblH, 6 * resScale);
+        ctx.fill();
+        ctx.fillStyle = state.darkCanvas ? '#2B303A' : '#F7F6F2';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, bx + 8 * resScale, by - lblH / 2 - 4 * resScale);
+
+        // Bottom-right circular resize handle
+        const hr = 9 * resScale;
+        ctx.beginPath();
+        ctx.arc(bx + bw, by + bh, hr, 0, Math.PI * 2);
+        ctx.fillStyle = '#F7F6F2';
+        ctx.fill();
+        ctx.lineWidth = 2.5 * resScale;
+        ctx.strokeStyle = '#2B303A';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function renderFrame(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // Skip live preview drawing while offline render owns the canvas
+      if (!state.isRendering) {
+        driftTime += dt;
+
+        updatePlaybackUI();
+
+        const binLen = analyser ? analyser.frequencyBinCount : 1024;
+        let freqData = new Uint8Array(binLen);
+        let timeData = new Uint8Array(binLen);
+        if (analyser && state.isPlaying) {
+          analyser.getByteFrequencyData(freqData);
+          analyser.getByteTimeDomainData(timeData);
+        } else {
+          timeData.fill(128);
+        }
+
+        let progress = 0;
+        if (state.hasAudio && htmlAudio.duration > 0) {
+          progress = htmlAudio.currentTime / htmlAudio.duration;
+        }
+
+        drawScene(freqData, timeData, progress, driftTime, audioCtx ? audioCtx.sampleRate : 44100);
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    /* ========================================================================
+       5. UI HELPERS & EVENT LISTENERS
+       ======================================================================== */
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function updateStatus(text, dotColor = '#8DA2B5') {
+      statusText.textContent = text;
+      statusDot.style.backgroundColor = dotColor;
+    }
+
+    function syncPlayIcons() {
+      playIcon.classList.toggle('hidden', state.isPlaying);
+      pauseIcon.classList.toggle('hidden', !state.isPlaying);
+    }
+
+    function updatePlaybackUI() {
+      if (state.hasAudio) {
+        const dur = htmlAudio.duration || 0;
+        const cur = htmlAudio.currentTime || 0;
+        currentTimeEl.textContent = formatTime(cur);
+        totalTimeEl.textContent = formatTime(dur);
+        if (dur > 0) seekSlider.value = (cur / dur) * 100;
+      }
+    }
+
+    // Audio Upload & Drag-and-Drop
+    const audioInput = document.getElementById('audioInput');
+    const dropZone = document.getElementById('dropZone');
+
+    dropZone.addEventListener('click', () => audioInput.click());
+    audioInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) loadAudioFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dropzone-active');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dropzone-active'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dropzone-active');
+      if (e.dataTransfer.files[0]) loadAudioFile(e.dataTransfer.files[0]);
+    });
+
+    // Custom Logo PNG Upload
+    const logoInput = document.getElementById('logoInput');
+    const resetLogoBtn = document.getElementById('resetLogoBtn');
+    document.getElementById('uploadLogoBtn').addEventListener('click', () => logoInput.click());
+    logoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        state.customLogoImg = img;
+        resetLogoBtn.classList.remove('hidden');
+        updateStatus('Logo PNG kustom diterapkan', '#2B303A');
+      };
+      img.src = URL.createObjectURL(file);
+    });
+    resetLogoBtn.addEventListener('click', () => {
+      state.customLogoImg = null;
+      logoInput.value = '';
+      resetLogoBtn.classList.add('hidden');
+      updateStatus('Kembali ke logo vektor bawaan', '#8DA2B5');
+    });
+
+    // Playback Controls
+    document.getElementById('playPauseBtn').addEventListener('click', togglePlayPause);
+    seekSlider.addEventListener('input', (e) => {
+      const pct = parseFloat(e.target.value) / 100;
+      if (state.hasAudio && htmlAudio.duration > 0) {
+        htmlAudio.currentTime = pct * htmlAudio.duration;
+      }
+    });
+    document.getElementById('volumeSlider').addEventListener('input', (e) => {
+      if (masterGain) masterGain.gain.value = parseFloat(e.target.value);
+    });
+
+    const loopToggleBtn = document.getElementById('loopToggleBtn');
+    function syncLoopUI() {
+      htmlAudio.loop = state.loopPreview;
+      loopToggleBtn.classList.toggle('active', state.loopPreview);
+      loopToggleBtn.setAttribute('aria-pressed', String(state.loopPreview));
+    }
+    loopToggleBtn.addEventListener('click', () => {
+      state.loopPreview = !state.loopPreview;
+      syncLoopUI();
+      updateStatus(state.loopPreview ? 'Loop preview aktif' : 'Loop preview mati', '#8DA2B5');
+    });
+    syncLoopUI();
+
+    // Text Inputs
+    document.getElementById('songTitleInput').addEventListener('input', (e) => {
+      state.songTitle = e.target.value;
+    });
+    document.getElementById('artistInput').addEventListener('input', (e) => {
+      state.artistName = e.target.value;
+    });
+    document.getElementById('tagInput').addEventListener('input', (e) => {
+      state.handle = e.target.value;
+    });
+
+    // Visualizer Style Switcher
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.style = btn.dataset.style;
+        document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        // Align circle visualizer neatly onto logo position when switched to circle
+        if (state.style === 'circle') {
+          state.layout.visualizer.x = state.layout.logo.x;
+          state.layout.visualizer.y = state.layout.logo.y;
+        } else if (Math.abs(state.layout.visualizer.y - state.layout.logo.y) < 0.05) {
+          state.layout.visualizer.y = state.ratio === '9:16' ? 0.62 : 0.64;
+        }
+      });
+    });
+
+    // Interactive Move, Resize & Hide Controls (Sidebar + Direct Canvas Dragging)
+    const elScaleSlider = document.getElementById('elScaleSlider');
+    const elScaleVal = document.getElementById('elScaleVal');
+    const selectedElName = document.getElementById('selectedElName');
+    const toggleElVisBtn = document.getElementById('toggleElVisBtn');
+    const toggleElVisLabel = document.getElementById('toggleElVisLabel');
+    const eyeShowIcon = document.getElementById('eyeShowIcon');
+    const eyeHideIcon = document.getElementById('eyeHideIcon');
+    const toggleAllMotifsBtn = document.getElementById('toggleAllMotifsBtn');
+
+    function syncMotifBulkBtn() {
+      const anyVisible = ['motif1', 'motif2', 'motif3', 'motif4'].some(k => state.visible[k]);
+      toggleAllMotifsBtn.textContent = anyVisible ? 'Hide Hiasan' : 'Show Hiasan';
+    }
+
+    function syncElementControlUI(elKey) {
+      if (!elKey || !state.layout[elKey]) return;
+      state.activeControlEl = elKey;
+      selectedElName.textContent = EL_LABELS[elKey];
+      const sc = state.layout[elKey].scale;
+      elScaleSlider.value = sc;
+      elScaleVal.textContent = `${Math.round(sc * 100)}%`;
+
+      const isVis = !!state.visible[elKey];
+      toggleElVisLabel.textContent = isVis ? 'Tampil' : 'Disembunyikan';
+      eyeShowIcon.classList.toggle('hidden', !isVis);
+      eyeHideIcon.classList.toggle('hidden', isVis);
+      toggleElVisBtn.classList.toggle('active', !isVis);
+
+      document.querySelectorAll('.el-select-btn').forEach(b => {
+        const k = b.dataset.el;
+        b.classList.toggle('active', k === elKey);
+        b.classList.toggle('el-hidden', !state.visible[k]);
+      });
+      syncMotifBulkBtn();
+    }
+
+    document.querySelectorAll('.el-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.el;
+        state.selectedEl = state.visible[key] ? key : null;
+        syncElementControlUI(key);
+      });
+    });
+
+    toggleElVisBtn.addEventListener('click', () => {
+      const key = state.activeControlEl || 'visualizer';
+      state.visible[key] = !state.visible[key];
+      state.selectedEl = state.visible[key] ? key : null;
+      syncElementControlUI(key);
+    });
+
+    toggleAllMotifsBtn.addEventListener('click', () => {
+      const keys = ['motif1', 'motif2', 'motif3', 'motif4'];
+      const anyVisible = keys.some(k => state.visible[k]);
+      const nextVis = !anyVisible;
+      keys.forEach(k => { state.visible[k] = nextVis; });
+      if (!nextVis && keys.includes(state.selectedEl)) state.selectedEl = null;
+      syncElementControlUI(state.activeControlEl);
+    });
+
+    elScaleSlider.addEventListener('input', (e) => {
+      const key = state.activeControlEl || 'visualizer';
+      const val = parseFloat(e.target.value);
+      state.layout[key].scale = val;
+      if (state.visible[key]) state.selectedEl = key;
+      elScaleVal.textContent = `${Math.round(val * 100)}%`;
+    });
+
+    document.getElementById('waveWidthSlider').addEventListener('input', (e) => {
+      state.waveWidth = parseInt(e.target.value, 10);
+      document.getElementById('waveWidthVal').textContent = `${state.waveWidth}%`;
+    });
+
+    document.getElementById('waveThickSlider').addEventListener('input', (e) => {
+      state.waveThickness = parseFloat(e.target.value);
+      document.getElementById('waveThickVal').textContent = `${state.waveThickness.toFixed(1)}x`;
+    });
+
+    const COLOR_BINDINGS = [
+      ['colorTitle', 'title'],
+      ['colorArtist', 'artist'],
+      ['colorTag', 'tag'],
+      ['colorVisualizer', 'visualizer'],
+      ['colorProgress', 'progress'],
+      ['colorLogo', 'logo'],
+      ['colorMotif1', 'motif1'],
+      ['colorMotif2', 'motif2'],
+      ['colorMotif3', 'motif3'],
+      ['colorMotif4', 'motif4'],
+    ];
+
+    COLOR_BINDINGS.forEach(([inputId, key]) => {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      inp.addEventListener('input', (e) => {
+        state.customColors[key] = e.target.value;
+      });
+    });
+
+    document.getElementById('resetColorsBtn').addEventListener('click', () => {
+      Object.keys(state.customColors).forEach((k) => { state.customColors[k] = null; });
+      document.getElementById('colorTitle').value = '#2B303A';
+      document.getElementById('colorArtist').value = '#8DA2B5';
+      document.getElementById('colorTag').value = '#8DA2B5';
+      document.getElementById('colorVisualizer').value = '#2B303A';
+      document.getElementById('colorProgress').value = '#2B303A';
+      document.getElementById('colorLogo').value = '#2B303A';
+      ['colorMotif1', 'colorMotif2', 'colorMotif3', 'colorMotif4'].forEach((id) => {
+        document.getElementById(id).value = '#8DA2B5';
+      });
+      updateStatus('Warna teks & elemen kembali ke tema otomatis', '#8DA2B5');
+    });
+
+    document.getElementById('resetLayoutBtn').addEventListener('click', () => {
+      state.layout = getDefaultLayout(state.ratio, state.style);
+      state.visible = getDefaultVisible();
+      state.waveWidth = 64;
+      state.waveThickness = 1.0;
+      document.getElementById('waveWidthSlider').value = 64;
+      document.getElementById('waveWidthVal').textContent = '64%';
+      document.getElementById('waveThickSlider').value = 1.0;
+      document.getElementById('waveThickVal').textContent = '1.0x';
+      syncElementControlUI(state.activeControlEl);
+      updateStatus('Tata letak, ukuran & visibilitas direset ke default', '#8DA2B5');
+    });
+
+    // Direct Canvas Pointer Interactions (Move & Corner Resize)
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+      };
+    }
+
+    function isNearResizeHandle(pt, elKey) {
+      if (!state.visible[elKey]) return false;
+      const b = elementBoxes[elKey];
+      if (!b || !b.w) return false;
+      const resScale = Math.min(canvas.width, canvas.height) / 1080;
+      const pad = 12 * resScale;
+      const hx = b.x + b.w + pad;
+      const hy = b.y + b.h + pad;
+      const hitR = 22 * resScale;
+      return Math.hypot(pt.x - hx, pt.y - hy) <= hitR;
+    }
+
+    function hitTestElement(pt) {
+      const resScale = Math.min(canvas.width, canvas.height) / 1080;
+      const pad = 14 * resScale;
+      // Check top-most visible elements first
+      const order = ['logo', 'title', 'tag', 'progress', 'motif1', 'motif2', 'motif3', 'motif4', 'visualizer'];
+      for (const key of order) {
+        if (!state.visible[key]) continue;
+        const b = elementBoxes[key];
+        if (b && b.w > 0 && pt.x >= b.x - pad && pt.x <= b.x + b.w + pad && pt.y >= b.y - pad && pt.y <= b.y + b.h + pad) {
+          return key;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.isRendering) return;
+      if (state.previewZoom > 1 && (e.ctrlKey || e.button === 1)) return;
+      const pt = getCanvasPoint(e);
+
+      // 1. Check resize handle of currently selected element
+      if (state.selectedEl && isNearResizeHandle(pt, state.selectedEl)) {
+        const key = state.selectedEl;
+        dragState.mode = 'resize';
+        dragState.target = key;
+        dragState.startX = pt.x;
+        dragState.startY = pt.y;
+        dragState.origScale = state.layout[key].scale;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.style.cursor = 'nwse-resize';
+        return;
+      }
+
+      // 2. Check element body hit for moving
+      const hit = hitTestElement(pt);
+      if (hit) {
+        state.selectedEl = hit;
+        syncElementControlUI(hit);
+        dragState.mode = 'move';
+        dragState.target = hit;
+        dragState.startX = pt.x;
+        dragState.startY = pt.y;
+        dragState.origX = state.layout[hit].x;
+        dragState.origY = state.layout[hit].y;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.style.cursor = 'grabbing';
+      } else {
+        state.selectedEl = null;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.isRendering) return;
+      if (state.previewZoom > 1 && e.ctrlKey && !dragState.mode) return;
+      const pt = getCanvasPoint(e);
+
+      if (dragState.mode === 'move' && dragState.target) {
+        const key = dragState.target;
+        let nx = dragState.origX + (pt.x - dragState.startX) / canvas.width;
+        let ny = dragState.origY + (pt.y - dragState.startY) / canvas.height;
+
+        // Magnetic center snap on X axis
+        if (Math.abs(nx - 0.5) < 0.014) {
+          nx = 0.5;
+          dragState.snappedX = true;
+        } else {
+          dragState.snappedX = false;
+        }
+
+        state.layout[key].x = Math.max(0.02, Math.min(0.98, nx));
+        state.layout[key].y = Math.max(0.02, Math.min(0.98, ny));
+        return;
+      }
+
+      if (dragState.mode === 'resize' && dragState.target) {
+        const key = dragState.target;
+        const cx = state.layout[key].x * canvas.width;
+        const cy = state.layout[key].y * canvas.height;
+        const d0 = Math.max(20, Math.hypot(dragState.startX - cx, dragState.startY - cy));
+        const d1 = Math.max(10, Math.hypot(pt.x - cx, pt.y - cy));
+        const nextScale = Math.max(0.35, Math.min(2.5, dragState.origScale * (d1 / d0)));
+        state.layout[key].scale = Math.round(nextScale * 20) / 20;
+        syncElementControlUI(key);
+        return;
+      }
+
+      // Hover cursor feedback
+      if (state.selectedEl && isNearResizeHandle(pt, state.selectedEl)) {
+        canvas.style.cursor = 'nwse-resize';
+      } else if (hitTestElement(pt)) {
+        canvas.style.cursor = 'grab';
+      } else {
+        canvas.style.cursor = 'default';
+      }
+    });
+
+    function endCanvasDrag(e) {
+      if (dragState.mode) {
+        dragState.mode = null;
+        dragState.target = null;
+        dragState.snappedX = false;
+        canvas.style.cursor = 'default';
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+    canvas.addEventListener('pointerup', endCanvasDrag);
+    canvas.addEventListener('pointercancel', endCanvasDrag);
+
+    // Sensitivity Slider
+    document.getElementById('sensSlider').addEventListener('input', (e) => {
+      state.sensitivity = parseFloat(e.target.value);
+      document.getElementById('sensValue').textContent = `${state.sensitivity.toFixed(1)}x`;
+    });
+
+    // Smoothing Slider (0.00 - 0.95)
+    document.getElementById('smoothSlider').addEventListener('input', (e) => {
+      state.smoothing = parseFloat(e.target.value);
+      document.getElementById('smoothVal').textContent = state.smoothing.toFixed(2);
+      if (analyser) {
+        analyser.smoothingTimeConstant = state.smoothing;
+      }
+    });
+
+    // Frequency Range Helpers & Controls
+    function formatHz(hz) {
+      return hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${hz} Hz`;
+    }
+
+    function updateFreqUI() {
+      document.getElementById('minFreqSlider').value = state.minFreq;
+      document.getElementById('maxFreqSlider').value = state.maxFreq;
+      document.getElementById('minFreqVal').textContent = formatHz(state.minFreq);
+      document.getElementById('maxFreqVal').textContent = formatHz(state.maxFreq);
+      document.getElementById('freqWindowLabel').textContent = `${formatHz(state.minFreq)} – ${formatHz(state.maxFreq)}`;
+    }
+
+    document.getElementById('minFreqSlider').addEventListener('input', (e) => {
+      let val = parseInt(e.target.value, 10);
+      if (val >= state.maxFreq - 100) val = Math.max(20, state.maxFreq - 100);
+      state.minFreq = val;
+      document.querySelectorAll('.freq-preset').forEach(b => b.classList.remove('active'));
+      updateFreqUI();
+    });
+
+    document.getElementById('maxFreqSlider').addEventListener('input', (e) => {
+      let val = parseInt(e.target.value, 10);
+      if (val <= state.minFreq + 100) val = Math.min(20000, state.minFreq + 100);
+      state.maxFreq = val;
+      document.querySelectorAll('.freq-preset').forEach(b => b.classList.remove('active'));
+      updateFreqUI();
+    });
+
+    // 5-Band Visual EQ Sliders, Presets & Mini Curve
+    const eqSliders = document.querySelectorAll('.eq-slider');
+    const eqCurveLine = document.getElementById('eqCurveLine');
+    const eqCurveFill = document.getElementById('eqCurveFill');
+
+    function renderEqCurve() {
+      const w = 240, h = 42, padY = 5;
+      const pts = state.eqBands.map((val, idx) => {
+        const x = (idx / 4) * (w - 16) + 8;
+        const norm = Math.max(0, Math.min(2.5, val)) / 2.5;
+        const y = (h - padY) - norm * (h - padY * 2);
+        return [x, y];
+      });
+
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        const cx = ((x0 + x1) * 0.5).toFixed(1);
+        d += ` C ${cx} ${y0.toFixed(1)}, ${cx} ${y1.toFixed(1)}, ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+      }
+      eqCurveLine.setAttribute('d', d);
+      eqCurveFill.setAttribute('d', `${d} L ${pts[4][0].toFixed(1)} ${h} L ${pts[0][0].toFixed(1)} ${h} Z`);
+    }
+
+    function syncEqUI() {
+      eqSliders.forEach((sl) => {
+        const idx = parseInt(sl.dataset.band, 10);
+        const val = state.eqBands[idx];
+        sl.value = val;
+        const lbl = document.getElementById(`eqVal${idx}`);
+        if (lbl) lbl.textContent = `${val.toFixed(1)}x`;
+      });
+      renderEqCurve();
+    }
+
+    eqSliders.forEach((sl) => {
+      sl.addEventListener('input', (e) => {
+        const idx = parseInt(sl.dataset.band, 10);
+        const val = parseFloat(e.target.value);
+        state.eqBands[idx] = val;
+        const lbl = document.getElementById(`eqVal${idx}`);
+        if (lbl) lbl.textContent = `${val.toFixed(1)}x`;
+        document.querySelectorAll('.eq-preset').forEach(b => b.classList.remove('active'));
+        renderEqCurve();
+      });
+    });
+
+    document.querySelectorAll('.eq-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const vals = btn.dataset.eq.split(',').map(Number);
+        if (vals.length === 5) {
+          state.eqBands = vals;
+          document.querySelectorAll('.eq-preset').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          syncEqUI();
+        }
+      });
+    });
+
+    document.getElementById('resetEqBtn').addEventListener('click', () => {
+      state.eqBands = [1.0, 1.0, 1.0, 1.0, 1.0];
+      document.querySelectorAll('.eq-preset').forEach(b => {
+        b.classList.toggle('active', b.dataset.eq === '1,1,1,1,1');
+      });
+      syncEqUI();
+    });
+
+    syncEqUI();
+
+    document.querySelectorAll('.freq-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.minFreq = parseInt(btn.dataset.min, 10);
+        state.maxFreq = parseInt(btn.dataset.max, 10);
+        document.querySelectorAll('.freq-preset').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        updateFreqUI();
+      });
+    });
+
+    // FPS Selector (Capped at 60 FPS)
+    document.querySelectorAll('.fps-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRendering) return;
+        state.fps = Math.min(60, parseInt(btn.dataset.fps, 10));
+        document.querySelectorAll('.fps-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Foreground Ink Toggle (Light vs Dark Text & Icons)
+    const darkBtn = document.getElementById('darkCanvasToggle');
+    function syncForegroundBtn() {
+      darkBtn.textContent = `Teks & Ikon: ${state.darkCanvas ? 'Terang' : 'Gelap'}`;
+      darkBtn.classList.toggle('active', state.darkCanvas);
+    }
+    darkBtn.addEventListener('click', () => {
+      state.darkCanvas = !state.darkCanvas;
+      syncForegroundBtn();
+    });
+
+    // Background Color Swatches & Custom Color Picker
+    const bgColorPicker = document.getElementById('bgColorPicker');
+    document.querySelectorAll('.bg-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.bgColor = btn.dataset.bg;
+        state.darkCanvas = btn.dataset.light === 'true';
+        bgColorPicker.value = state.bgColor;
+        syncForegroundBtn();
+      });
+    });
+    bgColorPicker.addEventListener('input', (e) => {
+      state.bgColor = e.target.value;
+    });
+
+    // Custom Background Image Upload, Blur & Dim Overlay
+    const bgInput = document.getElementById('bgInput');
+    const resetBgBtn = document.getElementById('resetBgBtn');
+    const bgImageControls = document.getElementById('bgImageControls');
+
+    document.getElementById('uploadBgBtn').addEventListener('click', () => bgInput.click());
+    bgInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        state.bgImage = img;
+        resetBgBtn.classList.remove('hidden');
+        bgImageControls.classList.remove('hidden');
+        updateStatus('Gambar background diterapkan', '#2B303A');
+      };
+      img.src = URL.createObjectURL(file);
+    });
+    resetBgBtn.addEventListener('click', () => {
+      state.bgImage = null;
+      bgInput.value = '';
+      resetBgBtn.classList.add('hidden');
+      bgImageControls.classList.add('hidden');
+      updateStatus('Background kembali ke warna solid', '#8DA2B5');
+    });
+
+    document.getElementById('bgBlurSlider').addEventListener('input', (e) => {
+      state.bgBlur = parseInt(e.target.value, 10);
+      document.getElementById('bgBlurVal').textContent = `${state.bgBlur} px`;
+    });
+    document.getElementById('bgDimSlider').addEventListener('input', (e) => {
+      state.bgDim = parseInt(e.target.value, 10);
+      document.getElementById('bgDimVal').textContent = `${state.bgDim}%`;
+    });
+
+    // Aspect Ratio Switcher
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRendering) return;
+        state.ratio = btn.dataset.ratio;
+        applyCanvasResolution();
+        document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    // Resolution Switcher (720p HD / 1080p FHD / 4K UHD)
+    const videoBitrateSelect = document.getElementById('videoBitrateSelect');
+    document.querySelectorAll('.res-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isRendering) return;
+        state.resolution = parseInt(btn.dataset.res, 10);
+        applyCanvasResolution();
+        document.querySelectorAll('.res-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Auto-suggest matching video bitrate when switching resolution
+        if (state.resolution === 720) videoBitrateSelect.value = '4000000';
+        else if (state.resolution === 1080) videoBitrateSelect.value = '8000000';
+        else if (state.resolution === 2160) videoBitrateSelect.value = '25000000';
+        state.videoBitrate = parseInt(videoBitrateSelect.value, 10);
+      });
+    });
+
+    // Bitrate Selectors (Video & Audio)
+    videoBitrateSelect.addEventListener('change', (e) => {
+      state.videoBitrate = parseInt(e.target.value, 10);
+    });
+    document.getElementById('audioBitrateSelect').addEventListener('change', (e) => {
+      state.audioBitrate = parseInt(e.target.value, 10);
+    });
+
+    // Direct Offline Render & Cancel Buttons
+    document.getElementById('renderExportBtn').addEventListener('click', renderVideoOffline);
+    document.getElementById('cancelRenderBtn').addEventListener('click', () => {
+      state.renderCancelled = true;
+    });
+
+    // Dark Menu / Light Menu Toggle for App UI
+    const uiThemeToggle = document.getElementById('uiThemeToggle');
+    const uiMoonIcon = document.getElementById('uiMoonIcon');
+    const uiSunIcon = document.getElementById('uiSunIcon');
+    const uiThemeLabel = document.getElementById('uiThemeLabel');
+
+    function applyUITheme(isDark) {
+      state.uiDark = isDark;
+      document.documentElement.setAttribute('data-ui-theme', isDark ? 'dark' : 'light');
+      uiMoonIcon.classList.toggle('hidden', isDark);
+      uiSunIcon.classList.toggle('hidden', !isDark);
+      uiThemeLabel.textContent = isDark ? 'Light Menu' : 'Dark Menu';
+    }
+
+    uiThemeToggle.addEventListener('click', () => {
+      applyUITheme(!state.uiDark);
+    });
+
+    // UI Scale Selector (scales all rem-based UI cleanly without affecting canvas pointer coords)
+    const uiScaleSelect = document.getElementById('uiScaleSelect');
+    function applyUIScale(scale) {
+      const clamped = Math.max(0.75, Math.min(1.25, parseFloat(scale) || 1));
+      state.uiScale = clamped;
+      document.documentElement.style.fontSize = `${16 * clamped}px`;
+      if (uiScaleSelect) uiScaleSelect.value = String(clamped);
+      try { localStorage.setItem('kumori_ui_scale', String(clamped)); } catch (_) {}
+    }
+
+    uiScaleSelect.addEventListener('change', (e) => {
+      applyUIScale(e.target.value);
+    });
+
+    // Restore saved UI scale if present
+    try {
+      const savedScale = localStorage.getItem('kumori_ui_scale');
+      if (savedScale) applyUIScale(savedScale);
+    } catch (_) {}
+
+    // Preview Zoom (3 Tingkat: 1x, 1.5x, 2x) & Fullscreen Toggle
+    const canvasStage = document.getElementById('canvasStage');
+    const canvasViewport = document.getElementById('canvasViewport');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const fsEnterIcon = document.getElementById('fsEnterIcon');
+    const fsExitIcon = document.getElementById('fsExitIcon');
+
+    function applyPreviewZoom(zoomLevel) {
+      state.previewZoom = zoomLevel;
+      const isFS = document.fullscreenElement === canvasStage;
+      const maxH = isFS ? (window.innerHeight - 40) : Math.round(window.innerHeight * 0.74);
+      const maxW = Math.max(240, canvasViewport.clientWidth - 4);
+      const aspect = canvas.width / canvas.height;
+
+      // Compute 1x fitted width based on container bounds and canvas aspect ratio
+      let fitW = maxW;
+      let fitH = fitW / aspect;
+      if (fitH > maxH) {
+        fitH = maxH;
+        fitW = fitH * aspect;
+      }
+
+      if (zoomLevel <= 1) {
+        canvas.style.width = '';
+        canvas.style.height = '';
+        canvas.style.maxWidth = '100%';
+        canvas.style.maxHeight = isFS ? 'calc(100vh - 2.5rem)' : '74vh';
+      } else {
+        canvas.style.maxWidth = 'none';
+        canvas.style.maxHeight = 'none';
+        canvas.style.width = `${Math.round(fitW * zoomLevel)}px`;
+        canvas.style.height = `${Math.round(fitH * zoomLevel)}px`;
+      }
+
+      document.querySelectorAll('.zoom-btn').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.dataset.zoom) === zoomLevel);
+      });
+    }
+
+    const ZOOM_LEVELS = [1, 1.5, 2];
+
+    document.querySelectorAll('.zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyPreviewZoom(parseFloat(btn.dataset.zoom));
+      });
+    });
+
+    // Scroll mouse di area preview untuk zoom in / zoom out (1x <-> 1.5x <-> 2x)
+    let lastWheelZoomTime = 0;
+    canvasViewport.addEventListener('wheel', (e) => {
+      if (state.isRendering) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelZoomTime < 120) return;
+
+      const curIdx = ZOOM_LEVELS.indexOf(state.previewZoom);
+      const safeIdx = curIdx === -1 ? 0 : curIdx;
+      const nextIdx = e.deltaY < 0
+        ? Math.min(ZOOM_LEVELS.length - 1, safeIdx + 1)
+        : Math.max(0, safeIdx - 1);
+
+      if (nextIdx !== safeIdx) {
+        lastWheelZoomTime = now;
+        const prevW = canvas.clientWidth || 1;
+        const prevH = canvas.clientHeight || 1;
+        const rect = canvasViewport.getBoundingClientRect();
+        const relX = (canvasViewport.scrollLeft + (e.clientX - rect.left)) / prevW;
+        const relY = (canvasViewport.scrollTop + (e.clientY - rect.top)) / prevH;
+
+        applyPreviewZoom(ZOOM_LEVELS[nextIdx]);
+
+        if (ZOOM_LEVELS[nextIdx] > 1) {
+          const newW = canvas.clientWidth || prevW;
+          const newH = canvas.clientHeight || prevH;
+          canvasViewport.scrollLeft = Math.max(0, relX * newW - (e.clientX - rect.left));
+          canvasViewport.scrollTop = Math.max(0, relY * newH - (e.clientY - rect.top));
+        }
+      }
+    }, { passive: false });
+
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement === canvasStage) {
+          await document.exitFullscreen();
+        } else {
+          await canvasStage.requestFullscreen();
+        }
+      } catch (err) {
+        console.error('Fullscreen error:', err);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const isFS = document.fullscreenElement === canvasStage;
+      fsEnterIcon.classList.toggle('hidden', isFS);
+      fsExitIcon.classList.toggle('hidden', !isFS);
+      fullscreenBtn.title = isFS ? 'Keluar Layar Penuh (Esc)' : 'Layar Penuh (Fullscreen)';
+      setTimeout(() => applyPreviewZoom(state.previewZoom), 50);
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.previewZoom > 1 || document.fullscreenElement === canvasStage) {
+        applyPreviewZoom(state.previewZoom);
+      }
+    });
+
+    // Pan preview saat mode zoom: Ctrl + klik tahan geser (atau klik tengah tahan geser)
+    const panState = {
+      active: false,
+      middleDrag: false,
+      lastX: null,
+      lastY: null,
+      hovering: false,
+    };
+
+    function resetPanState() {
+      panState.active = false;
+      panState.middleDrag = false;
+      panState.lastX = null;
+      panState.lastY = null;
+      if (!dragState.mode) {
+        canvasViewport.style.cursor = '';
+        canvas.style.cursor = 'default';
+      }
+    }
+
+    canvasViewport.addEventListener('pointerenter', () => {
+      panState.hovering = true;
+    });
+
+    canvasViewport.addEventListener('pointerleave', () => {
+      panState.hovering = false;
+      if (!panState.active) resetPanState();
+    });
+
+    canvasViewport.addEventListener('pointerdown', (e) => {
+      if (state.isRendering || state.previewZoom <= 1) return;
+      if ((e.ctrlKey && e.button === 0) || e.button === 1) {
+        e.preventDefault();
+        panState.active = true;
+        panState.middleDrag = e.button === 1;
+        panState.lastX = e.clientX;
+        panState.lastY = e.clientY;
+        canvasViewport.style.cursor = 'grabbing';
+        canvas.style.cursor = 'grabbing';
+        try { canvasViewport.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+
+    canvasViewport.addEventListener('pointermove', (e) => {
+      if (state.isRendering || state.previewZoom <= 1 || dragState.mode) return;
+
+      if (panState.active) {
+        if (panState.lastX !== null && panState.lastY !== null) {
+          const dx = e.clientX - panState.lastX;
+          const dy = e.clientY - panState.lastY;
+          canvasViewport.scrollLeft -= dx;
+          canvasViewport.scrollTop -= dy;
+        }
+        panState.lastX = e.clientX;
+        panState.lastY = e.clientY;
+        canvasViewport.style.cursor = 'grabbing';
+        canvas.style.cursor = 'grabbing';
+      }
+    });
+
+    function endViewportPan(e) {
+      if (panState.active) {
+        try { canvasViewport.releasePointerCapture(e.pointerId); } catch (_) {}
+        resetPanState();
+      }
+    }
+    canvasViewport.addEventListener('pointerup', endViewportPan);
+    canvasViewport.addEventListener('pointercancel', endViewportPan);
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Control' && !panState.middleDrag) {
+        resetPanState();
+      }
+    });
+
+    window.addEventListener('blur', resetPanState);
+
+    // Re-apply zoom when aspect ratio changes
+    const _origApplyRes = applyCanvasResolution;
+    applyCanvasResolution = function() {
+      _origApplyRes();
+      applyPreviewZoom(state.previewZoom);
+    };
+
+    // Start render loop
+    requestAnimationFrame(renderFrame);
+  </script>
+</body>
+</html>
