@@ -1,1 +1,3 @@
-
+ui/*.html linguist-language=HTML
+ui/*.js linguist-language=JavaScript
+ui/*.css linguist-language=CSS
