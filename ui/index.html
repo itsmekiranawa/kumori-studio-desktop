@@ -263,6 +263,13 @@
       visibility: visible;
       transition: opacity 180ms ease, transform 340ms var(--ease-bounce), visibility 0s linear 0s;
     }
+    .preset-menu-panel.pop-down {
+      transform-origin: top right;
+      transform: translateY(-8px) scale(0.94);
+    }
+    .preset-menu-panel.pop-down.is-open {
+      transform: translateY(0) scale(1);
+    }
 
     /* Bouncy pop-in for Render Overlay modal & expandable sections */
     @keyframes springPopIn {
@@ -360,9 +367,35 @@
     }
 
     @media (min-width: 1024px) {
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
+      #studioMain {
+        flex: 1 1 0%;
+        min-height: 0;
+        overflow: hidden;
+        align-items: stretch;
+      }
+      #leftStudioPane {
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        position: static;
+      }
       #rightStudioPane {
         width: var(--sidebar-w, 390px);
         flex-shrink: 0;
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: 1.5rem;
+      }
+      .pane-resizer-v {
+        position: relative;
+        top: 0;
+        height: auto;
+        align-self: stretch;
       }
     }
 
@@ -556,20 +589,35 @@
         <span id="statusText" class="truncate text-[#2B303A]">Siap — unggah file audio</span>
       </div>
 
-      <!-- Compact UI Scale Selector (custom arrow, uniform h-7) -->
-      <div class="relative inline-flex items-center h-7 rounded-lg bg-[#EFECE5]/60 hover:bg-[#EFECE5] transition-colors px-2 text-[0.75rem]" title="Atur Skala Tampilan UI">
-        <span class="text-[#8DA2B5] mr-1 pointer-events-none">UI</span>
-        <select id="uiScaleSelect" class="appearance-none bg-transparent text-[0.75rem] font-medium text-[#2B303A] focus:outline-none cursor-pointer pr-3.5">
-          <option value="0.75">75%</option>
-          <option value="0.85">85%</option>
-          <option value="0.9">90%</option>
-          <option value="1" selected>100%</option>
-          <option value="1.1">110%</option>
-          <option value="1.25">125%</option>
-        </select>
-        <svg class="w-3 h-3 text-[#8DA2B5] pointer-events-none absolute right-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
+      <!-- Compact Language Selector (ID / EN / JP - Custom Bouncy Popup) -->
+      <div id="langDropdownWrap" class="relative inline-flex items-center" title="Ganti Bahasa / Language / 言語">
+        <button id="langTriggerBtn" type="button" class="inline-flex items-center gap-1 h-7 rounded-lg bg-[#EFECE5]/60 hover:bg-[#EFECE5] transition-colors px-2 text-[0.75rem] cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+          <svg class="w-3 h-3 text-[#8DA2B5] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span id="langTriggerLabel" class="font-medium text-[#2B303A]">ID</span>
+          <svg id="langTriggerChevron" class="w-3 h-3 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="langMenuPanel" class="preset-menu-panel pop-down absolute right-0 top-full mt-2 z-50 w-36 rounded-xl p-1.5" role="listbox">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Compact UI Scale Selector (Custom Bouncy Popup) -->
+      <div id="uiScaleDropdownWrap" class="relative inline-flex items-center" title="Atur Skala Tampilan UI">
+        <button id="uiScaleTriggerBtn" type="button" class="inline-flex items-center gap-1 h-7 rounded-lg bg-[#EFECE5]/60 hover:bg-[#EFECE5] transition-colors px-2 text-[0.75rem] cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+          <span class="text-[#8DA2B5]">UI</span>
+          <span id="uiScaleTriggerLabel" class="font-medium text-[#2B303A] tabular-nums">100%</span>
+          <svg id="uiScaleTriggerChevron" class="w-3 h-3 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="uiScaleMenuPanel" class="preset-menu-panel pop-down absolute right-0 top-full mt-2 z-50 w-28 rounded-xl p-1.5" role="listbox">
+          <!-- Populated dynamically -->
+        </div>
       </div>
 
       <!-- Theme Toggle (uniform h-7, borderless soft surface) -->
@@ -622,7 +670,7 @@
         <div id="renderOverlay" class="hidden absolute inset-0 z-20 rounded-2xl bg-[#1C2026]/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
           <div class="w-full max-w-sm bg-[#F7F6F2] text-[#2B303A] rounded-2xl p-5 border border-[#E5E9EC] flex flex-col gap-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Merender Video MP4</span>
+              <span data-i18n="render_title" class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Merender Video MP4</span>
               <span id="renderPctText" class="text-sm font-bold tabular-nums">0%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-[#E5E9EC] overflow-hidden">
@@ -630,7 +678,7 @@
             </div>
             <p id="renderDetailText" class="text-[0.75rem] text-[#8DA2B5]">Menyiapkan audio & encoder...</p>
             <button id="cancelRenderBtn" class="mt-1 py-1.5 px-4 rounded-xl border border-[#E5E9EC] text-xs font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
-              Batalkan Render
+              <span data-i18n="render_cancel">Batalkan Render</span>
             </button>
           </div>
         </div>
@@ -643,9 +691,7 @@
 
         <!-- Slim Utility Footer Bar (Hint + Zoom & Fullscreen di luar area kanvas) -->
         <div class="w-full flex items-center justify-between gap-2 px-1 pt-0.5 select-none shrink-0">
-          <span id="canvasHintText" class="hidden sm:inline text-[0.6875rem] text-[#8DA2B5] truncate">
-            Scroll zoom • Ctrl + geser pan • Klik elemen geser / resize
-          </span>
+          <span id="canvasHintText" data-i18n="canvas_hint" class="hidden sm:inline text-[0.6875rem] text-[#8DA2B5] truncate">Scroll zoom • Ctrl + geser pan • Klik elemen geser / resize</span>
           <div class="inline-flex items-center gap-1 ml-auto p-0.5 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC]">
             <button data-zoom="1" class="zoom-btn btn-pill active px-2 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1x (Fit)">1x</button>
             <button data-zoom="1.5" class="zoom-btn btn-pill px-2 py-0.5 rounded-lg border border-transparent text-[0.6875rem] font-medium cursor-pointer" title="Zoom 1.5x">1.5x</button>
@@ -702,19 +748,19 @@
             <polyline points="7 23 3 19 7 15"/>
             <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
           </svg>
-          <span>Loop</span>
+          <span data-i18n="loop_btn">Loop</span>
         </button>
       </div>
 
       <!-- TEMPLATE / PRESET PICKER BAR (UNDER PREVIEW) -->
       <div class="w-full bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl px-4 py-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Template / Preset</span>
+          <span data-i18n="preset_title" class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">Template / Preset</span>
           <div class="flex items-center gap-3">
-            <button id="exportPresetBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Export preset saat ini ke file .json">
+            <button id="exportPresetBtn" data-i18n="export_json" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Export preset saat ini ke file .json">
               Export JSON
             </button>
-            <button id="importPresetBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Import preset dari file .json">
+            <button id="importPresetBtn" data-i18n="import_json" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer" title="Import preset dari file .json">
               Import JSON
             </button>
           </div>
@@ -739,18 +785,18 @@
                 <!-- Populated dynamically -->
               </div>
             </div>
-            <button id="loadPresetBtn" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors shrink-0 cursor-pointer" title="Terapkan preset terpilih">
+            <button id="loadPresetBtn" data-i18n="btn_load" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors shrink-0 cursor-pointer" title="Terapkan preset terpilih">
               Muat
             </button>
-            <button id="deletePresetBtn" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs text-[#8DA2B5] hover:text-[#E06C75] hover:border-[#E06C75] transition-colors shrink-0 cursor-pointer" title="Hapus preset terpilih">
+            <button id="deletePresetBtn" data-i18n="btn_delete" class="px-3 py-1.5 rounded-xl border border-[#E5E9EC] text-xs text-[#8DA2B5] hover:text-[#E06C75] hover:border-[#E06C75] transition-colors shrink-0 cursor-pointer" title="Hapus preset terpilih">
               Hapus
             </button>
           </div>
 
           <!-- Save New Preset -->
           <div class="flex items-center gap-1.5">
-            <input id="presetNameInput" type="text" placeholder="Nama preset baru (mis. Lo-Fi Dark)..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
-            <button id="savePresetBtn" class="px-3.5 py-1.5 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity shrink-0 cursor-pointer">
+            <input id="presetNameInput" type="text" data-i18n-placeholder="preset_placeholder" placeholder="Nama preset baru (mis. Lo-Fi Dark)..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
+            <button id="savePresetBtn" data-i18n="btn_save" class="px-3.5 py-1.5 rounded-xl bg-[#2B303A] text-[#F7F6F2] text-xs font-medium hover:opacity-90 transition-opacity shrink-0 cursor-pointer">
               Simpan
             </button>
           </div>
@@ -767,22 +813,22 @@
       <!-- Card 1: Audio & Logo -->
       <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">1. Audio & Logo</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card1_title">1. Audio & Logo</h2>
           <span id="audioSourceLabel" class="text-[0.75rem] text-[#8DA2B5] truncate max-w-[160px]">Belum ada file</span>
         </div>
 
         <!-- Drag & Drop Audio Zone -->
         <div id="dropZone" class="border border-dashed border-[#8DA2B5] rounded-xl p-4 text-center cursor-pointer hover:bg-[#EFECE5]/70 transition-colors">
-          <p class="text-xs font-medium text-[#2B303A]">Klik atau tarik file audio ke sini</p>
+          <p data-i18n="drop_audio_title" class="text-xs font-medium text-[#2B303A]">Klik atau tarik file audio ke sini</p>
           <p class="text-[0.75rem] text-[#8DA2B5] mt-0.5">MP3, WAV, FLAC, OGG, M4A</p>
         </div>
 
         <!-- Optional Custom Logo PNG -->
         <div class="pt-2 border-t border-[#E5E9EC] flex items-center gap-2">
-          <button id="uploadLogoBtn" class="flex-1 py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+          <button id="uploadLogoBtn" data-i18n="btn_upload_logo" class="flex-1 py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
             Unggah Logo PNG (Opsional)
           </button>
-          <button id="resetLogoBtn" class="hidden py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
+          <button id="resetLogoBtn" data-i18n="btn_reset" class="hidden py-1.5 px-3 rounded-xl border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
             Reset
           </button>
         </div>
@@ -791,7 +837,7 @@
       <!-- Card 2: Gaya, Background & Teks -->
       <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">2. Gaya, Background & Teks</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card2_title">2. Gaya, Background & Teks</h2>
           <button id="darkCanvasToggle" class="py-1 px-2.5 rounded-lg border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
             Teks & Ikon: Gelap
           </button>
@@ -800,7 +846,7 @@
         <!-- Background Color & Image Controls -->
         <div class="p-3 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[0.75rem] font-medium text-[#2B303A]">Background Kanvas</span>
+            <span class="text-[0.75rem] font-medium text-[#2B303A]" data-i18n="bg_canvas">Background Kanvas</span>
             <div class="flex items-center gap-1.5">
               <!-- Quick Swatches -->
               <button data-bg="#F7F6F2" data-light="false" class="bg-swatch w-5 h-5 rounded-full border border-[#2B303A]/30 cursor-pointer" style="background:#F7F6F2;" title="Warm Off-White"></button>
@@ -815,10 +861,10 @@
           </div>
 
           <div class="flex gap-2">
-            <button id="uploadBgBtn" class="flex-1 py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
+            <button id="uploadBgBtn" data-i18n="btn_upload_bg" class="flex-1 py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#2B303A] transition-colors">
               Unggah Gambar Background
             </button>
-            <button id="resetBgBtn" class="hidden py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
+            <button id="resetBgBtn" data-i18n="btn_delete" class="hidden py-1.5 px-3 rounded-xl bg-[#F7F6F2] border border-[#E5E9EC] text-[0.75rem] text-[#8DA2B5] hover:text-[#2B303A] transition-colors">
               Hapus
             </button>
           </div>
@@ -827,14 +873,14 @@
           <div id="bgImageControls" class="hidden grid grid-cols-2 gap-3 pt-1">
             <div>
               <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                <span>Blur Gambar</span>
+                <span data-i18n="bg_blur">Blur Gambar</span>
                 <span id="bgBlurVal" class="font-medium text-[#2B303A]">0 px</span>
               </div>
               <input id="bgBlurSlider" type="range" min="0" max="24" step="1" value="0" class="w-full cursor-pointer" />
             </div>
             <div>
               <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                <span>Redupkan (Overlay)</span>
+                <span data-i18n="bg_dim">Redupkan (Overlay)</span>
                 <span id="bgDimVal" class="font-medium text-[#2B303A]">30%</span>
               </div>
               <input id="bgDimSlider" type="range" min="0" max="80" step="5" value="30" class="w-full cursor-pointer" />
@@ -844,37 +890,37 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label for="songTitleInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Judul Lagu</label>
+            <label for="songTitleInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_song_title">Judul Lagu</label>
             <input id="songTitleInput" type="text" value="Afternoon Clouds / 午後のくもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
           </div>
           <div>
-            <label for="artistInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Channel / Artis</label>
+            <label for="artistInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_artist">Channel / Artis</label>
             <input id="artistInput" type="text" value="Kumori / くもり" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] font-jp focus:outline-none focus:border-[#2B303A]" />
           </div>
           <div class="sm:col-span-2">
-            <label for="tagInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Tag / Handle</label>
+            <label for="tagInput" class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_tag">Tag / Handle</label>
             <input id="tagInput" type="text" value="@KumoriMusicWork" class="w-full px-3 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-xs text-[#2B303A] focus:outline-none focus:border-[#2B303A]" />
           </div>
         </div>
 
         <div>
-          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5">Gaya Visualizer</span>
+          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5" data-i18n="label_vis_style">Gaya Visualizer</span>
           <div class="grid grid-cols-3 gap-1.5">
-            <button data-style="bars" class="style-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Garis Spektrum</button>
-            <button data-style="wave" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Gelombang</button>
-            <button data-style="circle" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Lingkaran</button>
+            <button data-style="bars" data-i18n="style_bars" class="style-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Garis Spektrum</button>
+            <button data-style="wave" data-i18n="style_wave" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Gelombang</button>
+            <button data-style="circle" data-i18n="style_circle" class="style-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Lingkaran</button>
           </div>
         </div>
 
         <!-- Move, Resize, Hide & Waveform Size Controls -->
         <div class="pt-3 border-t border-[#E5E9EC] flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[0.75rem] font-medium text-[#2B303A]">Tata Letak, Ukuran & Visibilitas</span>
+            <span class="text-[0.75rem] font-medium text-[#2B303A]" data-i18n="layout_section">Tata Letak, Ukuran & Visibilitas</span>
             <div class="flex items-center gap-2.5">
               <button id="toggleAllMotifsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
                 Hide Hiasan
               </button>
-              <button id="resetLayoutBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
+              <button id="resetLayoutBtn" data-i18n="btn_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors">
                 Reset
               </button>
             </div>
@@ -882,24 +928,24 @@
 
           <!-- Element Selector Pills (All Elements + 4 Ornaments) -->
           <div class="grid grid-cols-5 gap-1">
-            <button data-el="logo" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Logo</button>
-            <button data-el="title" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Judul</button>
-            <button data-el="tag" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Tag</button>
-            <button data-el="visualizer" class="el-select-btn btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Wave</button>
-            <button data-el="progress" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Bar</button>
+            <button data-el="logo" data-i18n="pill_logo" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Logo</button>
+            <button data-el="title" data-i18n="pill_title" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Judul</button>
+            <button data-el="tag" data-i18n="pill_tag" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Tag</button>
+            <button data-el="visualizer" data-i18n="pill_wave" class="el-select-btn btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Wave</button>
+            <button data-el="progress" data-i18n="pill_bar" class="el-select-btn btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Bar</button>
           </div>
           <div class="grid grid-cols-4 gap-1">
-            <button data-el="motif1" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 1</button>
-            <button data-el="motif2" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 2</button>
-            <button data-el="motif3" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 3</button>
-            <button data-el="motif4" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 4</button>
+            <button data-el="motif1" data-i18n="pill_motif1" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 1</button>
+            <button data-el="motif2" data-i18n="pill_motif2" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 2</button>
+            <button data-el="motif3" data-i18n="pill_motif3" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 3</button>
+            <button data-el="motif4" data-i18n="pill_motif4" class="el-select-btn btn-pill py-1 px-1.5 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Hiasan 4</button>
           </div>
 
           <!-- Active Element Scale & Hide/Show -->
           <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
             <div>
               <div class="flex items-center justify-between gap-2 text-[0.6875rem] text-[#8DA2B5] mb-1.5">
-                <span>Ukuran <strong id="selectedElName" class="text-[#2B303A]">Waveform</strong> <span id="elScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
+                <span><span data-i18n="label_size">Ukuran</span> <strong id="selectedElName" class="text-[#2B303A]">Waveform</strong> <span id="elScaleVal" class="font-medium text-[#2B303A] ml-1">100%</span></span>
                 <button id="toggleElVisBtn" class="btn-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E5E9EC] bg-[#F7F6F2] text-[0.6875rem] font-medium text-[#2B303A] hover:border-[#2B303A] cursor-pointer" title="Sembunyikan / Tampilkan elemen ini">
                   <svg id="eyeShowIcon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg id="eyeHideIcon" class="hidden" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -912,14 +958,14 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                  <span>Lebar Wave / Bar</span>
+                  <span data-i18n="label_wave_width">Lebar Wave / Bar</span>
                   <span id="waveWidthVal" class="font-medium text-[#2B303A]">64%</span>
                 </div>
                 <input id="waveWidthSlider" type="range" min="25" max="95" step="1" value="64" class="w-full cursor-pointer" />
               </div>
               <div>
                 <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mb-1">
-                  <span>Ketebalan Garis</span>
+                  <span data-i18n="label_wave_thick">Ketebalan Garis</span>
                   <span id="waveThickVal" class="font-medium text-[#2B303A]">1.0x</span>
                 </div>
                 <input id="waveThickSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
@@ -930,34 +976,34 @@
           <!-- Custom Text & Element Colors -->
           <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[0.6875rem] font-medium text-[#2B303A]">Warna Teks & Elemen</span>
-              <button id="resetColorsBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+              <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="label_colors">Warna Teks & Elemen</span>
+              <button id="resetColorsBtn" data-i18n="btn_reset_colors" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
                 Reset Warna
               </button>
             </div>
             <div class="grid grid-cols-3 gap-1.5 text-[0.6875rem]">
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Judul Lagu">
-                <span class="text-[#8DA2B5] truncate">Judul</span>
+                <span data-i18n="color_title" class="text-[#8DA2B5] truncate">Judul</span>
                 <input id="colorTitle" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Channel / Artis">
-                <span class="text-[#8DA2B5] truncate">Artis</span>
+                <span data-i18n="color_artist" class="text-[#8DA2B5] truncate">Artis</span>
                 <input id="colorArtist" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Tag / Handle">
-                <span class="text-[#8DA2B5] truncate">Tag</span>
+                <span data-i18n="color_tag" class="text-[#8DA2B5] truncate">Tag</span>
                 <input id="colorTag" type="color" value="#8DA2B5" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Waveform / Spektrum">
-                <span class="text-[#8DA2B5] truncate">Wave</span>
+                <span data-i18n="color_wave" class="text-[#8DA2B5] truncate">Wave</span>
                 <input id="colorVisualizer" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Progress Bar">
-                <span class="text-[#8DA2B5] truncate">Bar</span>
+                <span data-i18n="color_bar" class="text-[#8DA2B5] truncate">Bar</span>
                 <input id="colorProgress" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
               <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-[#E5E9EC] bg-[#F7F6F2] cursor-pointer" title="Warna Logo Vektor">
-                <span class="text-[#8DA2B5] truncate">Logo</span>
+                <span data-i18n="color_logo" class="text-[#8DA2B5] truncate">Logo</span>
                 <input id="colorLogo" type="color" value="#2B303A" class="w-4 h-4 rounded border-0 p-0 bg-transparent cursor-pointer shrink-0" />
               </label>
             </div>
@@ -986,7 +1032,7 @@
       <!-- Card 3: Frekuensi Spektrum & Smoothing -->
       <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3.5">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">3. Frekuensi & Smoothing</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card3_title">3. Frekuensi & Smoothing</h2>
           <span id="freqWindowLabel" class="text-[0.75rem] font-medium text-[#2B303A] bg-[#EFECE5] px-2 py-0.5 rounded-full">40 Hz – 8.0 kHz</span>
         </div>
 
@@ -995,21 +1041,21 @@
           <button data-min="20" data-max="16000" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Full (20–16k Hz)</button>
           <button data-min="40" data-max="8000" class="freq-preset btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Lo-Fi Warm (40–8k)</button>
           <button data-min="20" data-max="250" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Bass & Kick (20–250)</button>
-          <button data-min="250" data-max="4000" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">Vokal & Mid (250–4k)</button>
+          <button data-min="250" data-max="4000" class="freq-preset btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium" data-i18n="freq_vocal">Vokal & Mid (250–4k)</button>
         </div>
 
         <!-- Min / Max Frequency Sliders -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
-              <span>Min Frekuensi</span>
+              <span data-i18n="label_min_freq">Min Frekuensi</span>
               <span id="minFreqVal" class="font-medium text-[#2B303A]">40 Hz</span>
             </div>
             <input id="minFreqSlider" type="range" min="20" max="4000" step="10" value="40" class="w-full cursor-pointer" />
           </div>
           <div>
             <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
-              <span>Max Frekuensi</span>
+              <span data-i18n="label_max_freq">Max Frekuensi</span>
               <span id="maxFreqVal" class="font-medium text-[#2B303A]">8.0 kHz</span>
             </div>
             <input id="maxFreqSlider" type="range" min="500" max="20000" step="100" value="8000" class="w-full cursor-pointer" />
@@ -1019,8 +1065,8 @@
         <!-- 5-Band Visual Graphic EQ (Customize Waveform Response) -->
         <div class="p-2.5 rounded-xl bg-[#EFECE5]/60 border border-[#E5E9EC] flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[0.6875rem] font-medium text-[#2B303A]">Equalizer Waveform (5-Band EQ)</span>
-            <button id="resetEqBtn" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
+            <span class="text-[0.6875rem] font-medium text-[#2B303A]" data-i18n="label_eq">Equalizer Waveform (5-Band EQ)</span>
+            <button id="resetEqBtn" data-i18n="btn_eq_reset" class="text-[0.6875rem] font-medium text-[#8DA2B5] hover:text-[#2B303A] underline underline-offset-2 transition-colors cursor-pointer">
               Flat (Reset)
             </button>
           </div>
@@ -1066,7 +1112,7 @@
             <button data-eq="1,1,1,1,1" class="eq-preset btn-pill active py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Flat</button>
             <button data-eq="1.6,1.2,0.75,1.2,1.6" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">V-Shape</button>
             <button data-eq="1.7,1.4,0.9,0.7,0.5" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Bass+</button>
-            <button data-eq="0.6,0.9,1.5,1.4,0.9" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Vokal</button>
+            <button data-eq="0.6,0.9,1.5,1.4,0.9" data-i18n="eq_vocal" class="eq-preset btn-pill py-1 px-1 rounded-lg border border-[#E5E9EC] text-[0.6875rem] font-medium">Vokal</button>
           </div>
         </div>
 
@@ -1074,19 +1120,19 @@
         <div class="pt-2 border-t border-[#E5E9EC] flex flex-col gap-3">
           <div>
             <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
-              <span>Smoothing (Kehalusan)</span>
+              <span data-i18n="label_smoothing">Smoothing (Kehalusan)</span>
               <span id="smoothVal" class="font-medium text-[#2B303A]">0.80</span>
             </div>
             <input id="smoothSlider" type="range" min="0" max="0.95" step="0.01" value="0.80" class="w-full cursor-pointer" />
             <div class="flex justify-between text-[0.6875rem] text-[#8DA2B5] mt-0.5">
-              <span>Tajam</span>
-              <span>Tenang / Halus</span>
+              <span data-i18n="smooth_sharp">Tajam</span>
+              <span data-i18n="smooth_calm">Tenang / Halus</span>
             </div>
           </div>
 
           <div>
             <div class="flex justify-between text-[0.75rem] text-[#8DA2B5] mb-1">
-              <span>Sensitivitas (Gain)</span>
+              <span data-i18n="label_sensitivity">Sensitivitas (Gain)</span>
               <span id="sensValue" class="font-medium text-[#2B303A]">1.0x</span>
             </div>
             <input id="sensSlider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer" />
@@ -1097,14 +1143,14 @@
       <!-- Card 4: Render & Export Video MP4 (Offline, Mentok 60 FPS) -->
       <div class="bg-[#F7F6F2] border border-[#E5E9EC] rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]">4. Render & Export MP4</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[#8DA2B5]" data-i18n="card4_title">4. Render & Export MP4</h2>
           <span id="codecBadge" class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-full border border-[#E5E9EC] text-[#2B303A]">Mendeteksi...</span>
         </div>
 
         <!-- Aspect Ratio -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[0.75rem] text-[#8DA2B5]">Format & Resolusi</span>
+            <span class="text-[0.75rem] text-[#8DA2B5]" data-i18n="label_format_res">Format & Resolusi</span>
             <span id="resDimLabel" class="text-[0.6875rem] font-medium text-[#2B303A] tabular-nums">1920 × 1080</span>
           </div>
           <div class="grid grid-cols-3 gap-1.5 mb-2">
@@ -1121,7 +1167,7 @@
 
         <!-- FPS Selector (Capped at 60 FPS) -->
         <div>
-          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5">Frame Rate (Mentok 60 FPS)</span>
+          <span class="block text-[0.75rem] text-[#8DA2B5] mb-1.5" data-i18n="label_fps">Frame Rate (Mentok 60 FPS)</span>
           <div class="grid grid-cols-3 gap-1.5">
             <button data-fps="24" class="fps-btn btn-pill py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">24 FPS</button>
             <button data-fps="30" class="fps-btn btn-pill active py-1.5 px-2 rounded-xl border border-[#E5E9EC] text-[0.75rem] font-medium">30 FPS</button>
@@ -1129,26 +1175,31 @@
           </div>
         </div>
 
-        <!-- Video & Audio Bitrate Selectors -->
+        <!-- Video & Audio Bitrate Selectors (Custom Bouncy Popups) -->
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label for="videoBitrateSelect" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Bitrate Video</label>
-            <select id="videoBitrateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] focus:outline-none focus:border-[#2B303A] cursor-pointer">
-              <option value="4000000">4 Mbps (Hemat)</option>
-              <option value="8000000" selected>8 Mbps (FHD Standar)</option>
-              <option value="15000000">15 Mbps (Tinggi)</option>
-              <option value="25000000">25 Mbps (4K Ultra)</option>
-              <option value="40000000">40 Mbps (4K Master)</option>
-            </select>
+            <span class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_video_br">Bitrate Video</span>
+            <div id="videoBitrateWrap" class="relative">
+              <button id="videoBitrateTriggerBtn" type="button" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#8DA2B5] focus:outline-none focus:border-[#2B303A] transition-colors flex items-center justify-between gap-1.5 cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <span id="videoBitrateTriggerLabel" class="truncate">8 Mbps (FHD Standar)</span>
+                <svg id="videoBitrateChevron" class="w-3.5 h-3.5 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <div id="videoBitrateMenuPanel" class="preset-menu-panel absolute left-0 right-0 bottom-full mb-2 z-40 rounded-xl p-1.5" role="listbox"></div>
+            </div>
           </div>
           <div>
-            <label for="audioBitrateSelect" class="block text-[0.75rem] text-[#8DA2B5] mb-1">Bitrate Audio</label>
-            <select id="audioBitrateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] focus:outline-none focus:border-[#2B303A] cursor-pointer">
-              <option value="128000">128 kbps (AAC)</option>
-              <option value="192000" selected>192 kbps (Standar)</option>
-              <option value="256000">256 kbps (Tinggi)</option>
-              <option value="320000">320 kbps (Studio)</option>
-            </select>
+            <span class="block text-[0.75rem] text-[#8DA2B5] mb-1" data-i18n="label_audio_br">Bitrate Audio</span>
+            <div id="audioBitrateWrap" class="relative">
+              <button id="audioBitrateTriggerBtn" type="button" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E5E9EC] bg-[#F7F6F2] text-[0.75rem] font-medium text-[#2B303A] hover:border-[#8DA2B5] focus:outline-none focus:border-[#2B303A] transition-colors flex items-center justify-between gap-1.5 cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <span id="audioBitrateTriggerLabel" class="truncate">192 kbps (Standar)</span>
+                <svg id="audioBitrateChevron" class="w-3.5 h-3.5 text-[#8DA2B5] shrink-0" style="transition: transform 300ms var(--ease-bounce);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <div id="audioBitrateMenuPanel" class="preset-menu-panel absolute left-0 right-0 bottom-full mb-2 z-40 rounded-xl p-1.5" role="listbox"></div>
+            </div>
           </div>
         </div>
 
@@ -1160,10 +1211,10 @@
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span id="renderExportLabel">Render & Export MP4</span>
+            <span id="renderExportLabel" data-i18n="btn_render">Render & Export MP4</span>
           </button>
           <p class="text-[0.6875rem] text-[#8DA2B5] leading-relaxed text-center">
-            Merender langsung per frame (offline) ke file <strong class="text-[#2B303A]">.MP4</strong> lengkap dengan audio, tanpa perlu merekam layar secara real-time.
+            <span data-i18n="render_desc">Merender langsung per frame (offline) ke file .MP4 lengkap dengan audio, tanpa perlu merekam layar secara real-time.</span>
           </p>
         </div>
       </div>
@@ -1277,6 +1328,7 @@
       // UI Theme, Scale & Preview Zoom state
       uiDark: true,
       uiScale: 1.0,
+      lang: 'id',
       previewZoom: 1,
       customStageH: null,
 
@@ -3267,8 +3319,111 @@
       });
     });
 
+    // Reusable Custom Bouncy Popup Dropdown Factory (matches Preset Selector)
+    function createCustomDropdown({ wrapId, triggerId, labelId, chevronId, panelId, options, initialValue, onSelect }) {
+      const wrap = document.getElementById(wrapId);
+      const trigger = document.getElementById(triggerId);
+      const labelEl = document.getElementById(labelId);
+      const chevron = document.getElementById(chevronId);
+      const panel = document.getElementById(panelId);
+      let currentVal = String(initialValue);
+      let isOpen = false;
+
+      function setOpen(open) {
+        isOpen = open;
+        panel.classList.toggle('is-open', open);
+        trigger.setAttribute('aria-expanded', String(open));
+        if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+      }
+
+      function render() {
+        panel.innerHTML = '';
+        let activeOpt = options[0];
+        options.forEach((opt) => {
+          const valStr = String(opt.value);
+          const isActive = valStr === currentVal;
+          if (isActive) activeOpt = opt;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(isActive));
+          btn.className = `preset-menu-item w-full px-2.5 py-1.5 rounded-lg text-left text-xs text-[#2B303A] flex items-center justify-between gap-2 cursor-pointer${isActive ? ' active' : ''}`;
+          btn.innerHTML = `
+            <span class="truncate">${opt.label}</span>
+            ${isActive ? '<svg class="w-3.5 h-3.5 text-[#2B303A] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          `;
+          btn.addEventListener('click', () => {
+            currentVal = valStr;
+            render();
+            setOpen(false);
+            if (onSelect) onSelect(opt.value, opt);
+          });
+          panel.appendChild(btn);
+        });
+        if (activeOpt && labelEl) labelEl.textContent = activeOpt.shortLabel || activeOpt.label;
+      }
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(!isOpen);
+      });
+      document.addEventListener('click', (e) => {
+        if (isOpen && !wrap.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen) setOpen(false);
+      });
+
+      render();
+      return {
+        setValue(val) {
+          currentVal = String(val);
+          render();
+        },
+        setOptions(newOpts) {
+          options = newOpts;
+          render();
+        },
+        getValue() {
+          return currentVal;
+        },
+      };
+    }
+
+    const videoBitrateDropdown = createCustomDropdown({
+      wrapId: 'videoBitrateWrap',
+      triggerId: 'videoBitrateTriggerBtn',
+      labelId: 'videoBitrateTriggerLabel',
+      chevronId: 'videoBitrateChevron',
+      panelId: 'videoBitrateMenuPanel',
+      initialValue: state.videoBitrate,
+      options: [
+        { value: 4000000,  label: '4 Mbps (Hemat)' },
+        { value: 8000000,  label: '8 Mbps (FHD Standar)' },
+        { value: 15000000, label: '15 Mbps (Tinggi)' },
+        { value: 25000000, label: '25 Mbps (4K Ultra)' },
+        { value: 40000000, label: '40 Mbps (4K Master)' },
+      ],
+      onSelect: (val) => { state.videoBitrate = Number(val); },
+    });
+
+    const audioBitrateDropdown = createCustomDropdown({
+      wrapId: 'audioBitrateWrap',
+      triggerId: 'audioBitrateTriggerBtn',
+      labelId: 'audioBitrateTriggerLabel',
+      chevronId: 'audioBitrateChevron',
+      panelId: 'audioBitrateMenuPanel',
+      initialValue: state.audioBitrate,
+      options: [
+        { value: 128000, label: '128 kbps (AAC)' },
+        { value: 192000, label: '192 kbps (Standar)' },
+        { value: 256000, label: '256 kbps (Tinggi)' },
+        { value: 320000, label: '320 kbps (Studio)' },
+      ],
+      onSelect: (val) => { state.audioBitrate = Number(val); },
+    });
+
     // Resolution Switcher (720p HD / 1080p FHD / 4K UHD)
-    const videoBitrateSelect = document.getElementById('videoBitrateSelect');
     document.querySelectorAll('.res-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         if (state.isRendering) return;
@@ -3278,19 +3433,13 @@
         btn.classList.add('active');
 
         // Auto-suggest matching video bitrate when switching resolution
-        if (state.resolution === 720) videoBitrateSelect.value = '4000000';
-        else if (state.resolution === 1080) videoBitrateSelect.value = '8000000';
-        else if (state.resolution === 2160) videoBitrateSelect.value = '25000000';
-        state.videoBitrate = parseInt(videoBitrateSelect.value, 10);
+        let nextVbr = 8000000;
+        if (state.resolution === 720) nextVbr = 4000000;
+        else if (state.resolution === 1080) nextVbr = 8000000;
+        else if (state.resolution === 2160) nextVbr = 25000000;
+        state.videoBitrate = nextVbr;
+        videoBitrateDropdown.setValue(nextVbr);
       });
-    });
-
-    // Bitrate Selectors (Video & Audio)
-    videoBitrateSelect.addEventListener('change', (e) => {
-      state.videoBitrate = parseInt(e.target.value, 10);
-    });
-    document.getElementById('audioBitrateSelect').addEventListener('change', (e) => {
-      state.audioBitrate = parseInt(e.target.value, 10);
     });
 
     // Direct Offline Render & Cancel Buttons
@@ -3318,18 +3467,31 @@
     });
 
     // UI Scale Selector (scales all rem-based UI cleanly without affecting canvas pointer coords)
-    const uiScaleSelect = document.getElementById('uiScaleSelect');
+    const uiScaleDropdown = createCustomDropdown({
+      wrapId: 'uiScaleDropdownWrap',
+      triggerId: 'uiScaleTriggerBtn',
+      labelId: 'uiScaleTriggerLabel',
+      chevronId: 'uiScaleTriggerChevron',
+      panelId: 'uiScaleMenuPanel',
+      initialValue: 1,
+      options: [
+        { value: 0.75, label: '75%' },
+        { value: 0.85, label: '85%' },
+        { value: 0.9,  label: '90%' },
+        { value: 1,    label: '100%' },
+        { value: 1.1,  label: '110%' },
+        { value: 1.25, label: '125%' },
+      ],
+      onSelect: (val) => applyUIScale(val),
+    });
+
     function applyUIScale(scale) {
       const clamped = Math.max(0.75, Math.min(1.25, parseFloat(scale) || 1));
       state.uiScale = clamped;
       document.documentElement.style.fontSize = `${16 * clamped}px`;
-      if (uiScaleSelect) uiScaleSelect.value = String(clamped);
+      uiScaleDropdown.setValue(clamped);
       try { localStorage.setItem('kumori_ui_scale', String(clamped)); } catch (_) {}
     }
-
-    uiScaleSelect.addEventListener('change', (e) => {
-      applyUIScale(e.target.value);
-    });
 
     // Restore saved UI scale if present
     try {
@@ -3653,86 +3815,6 @@
           motif1: true, motif2: false, motif3: true, motif4: false,
         },
       },
-
-      'Matcha Zen (Washi Minimal)': {
-        version: 1,
-        style: 'bars',
-        ratio: '16:9',
-        resolution: 1080,
-        fps: 30,
-        videoBitrate: 8_000_000,
-        audioBitrate: 192_000,
-        darkCanvas: false,
-        bgColor: '#EDF2EB',
-        bgBlur: 0,
-        bgDim: 25,
-        sensitivity: 0.95,
-        smoothing: 0.85,
-        minFreq: 40,
-        maxFreq: 7000,
-        eqBands: [1.1, 1.25, 1.15, 0.85, 0.7],
-        waveWidth: 72,
-        waveThickness: 1.4,
-        customColors: {
-          title: '#213328', artist: '#5B7A65', tag: '#6E8C75', visualizer: '#3B5E47', progress: '#213328', logo: '#213328',
-          motif1: '#A8BFA9', motif2: '#5B7A65', motif3: '#A8BFA9', motif4: '#5B7A65',
-        },
-        layout: {
-          logo:       { x: 0.5,  y: 0.21, scale: 0.85 },
-          title:      { x: 0.5,  y: 0.37, scale: 1.05 },
-          tag:        { x: 0.5,  y: 0.90, scale: 0.95 },
-          visualizer: { x: 0.5,  y: 0.62, scale: 1.0 },
-          progress:   { x: 0.5,  y: 0.81, scale: 1.1 },
-          motif1:     { x: 0.12, y: 0.21, scale: 1.05 },
-          motif2:     { x: 0.12, y: 0.81, scale: 0.9 },
-          motif3:     { x: 0.88, y: 0.21, scale: 1.05 },
-          motif4:     { x: 0.88, y: 0.81, scale: 0.9 },
-        },
-        visible: {
-          logo: true, title: true, tag: true, visualizer: true, progress: true,
-          motif1: true, motif2: false, motif3: true, motif4: false,
-        },
-      },
-
-      'Neon Tokyo (Cyber Synth)': {
-        version: 1,
-        style: 'bars',
-        ratio: '16:9',
-        resolution: 1080,
-        fps: 60,
-        videoBitrate: 15_000_000,
-        audioBitrate: 256_000,
-        darkCanvas: true,
-        bgColor: '#0B0D17',
-        bgBlur: 0,
-        bgDim: 30,
-        sensitivity: 1.4,
-        smoothing: 0.58,
-        minFreq: 20,
-        maxFreq: 16000,
-        eqBands: [1.6, 1.2, 0.75, 1.2, 1.6],
-        waveWidth: 78,
-        waveThickness: 0.9,
-        customColors: {
-          title: '#F8FAFC', artist: '#F472B6', tag: '#38BDF8', visualizer: '#38BDF8', progress: '#F472B6', logo: '#F472B6',
-          motif1: '#38BDF8', motif2: '#F472B6', motif3: '#F472B6', motif4: '#38BDF8',
-        },
-        layout: {
-          logo:       { x: 0.5,  y: 0.23, scale: 0.95 },
-          title:      { x: 0.5,  y: 0.40, scale: 1.05 },
-          tag:        { x: 0.5,  y: 0.91, scale: 1.0 },
-          visualizer: { x: 0.5,  y: 0.64, scale: 1.1 },
-          progress:   { x: 0.5,  y: 0.82, scale: 1.15 },
-          motif1:     { x: 0.10, y: 0.20, scale: 1.1 },
-          motif2:     { x: 0.10, y: 0.79, scale: 1.1 },
-          motif3:     { x: 0.90, y: 0.20, scale: 1.1 },
-          motif4:     { x: 0.90, y: 0.79, scale: 1.1 },
-        },
-        visible: {
-          logo: true, title: true, tag: true, visualizer: true, progress: true,
-          motif1: true, motif2: true, motif3: true, motif4: true,
-        },
-      },
     };
 
     const presetNameInput = document.getElementById('presetNameInput');
@@ -3810,14 +3892,7 @@
       if (typeof data.bgBlur === 'number') state.bgBlur = data.bgBlur;
       if (typeof data.bgDim === 'number') state.bgDim = data.bgDim;
 
-      // Frequency, EQ, Smoothing & Gain
-      if (typeof data.sensitivity === 'number') state.sensitivity = data.sensitivity;
-      if (typeof data.smoothing === 'number') state.smoothing = data.smoothing;
-      if (typeof data.minFreq === 'number') state.minFreq = data.minFreq;
-      if (typeof data.maxFreq === 'number') state.maxFreq = data.maxFreq;
-      if (Array.isArray(data.eqBands) && data.eqBands.length === 5) {
-        state.eqBands = data.eqBands.map(Number);
-      }
+      // Visual-only preset: keep minFreq, maxFreq, eqBands, smoothing & sensitivity untouched
       if (typeof data.waveWidth === 'number') state.waveWidth = data.waveWidth;
       if (typeof data.waveThickness === 'number') state.waveThickness = data.waveThickness;
 
@@ -3866,29 +3941,13 @@
       document.querySelectorAll('.ratio-btn').forEach(b => b.classList.toggle('active', b.dataset.ratio === state.ratio));
       document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.res, 10) === state.resolution));
       document.querySelectorAll('.fps-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.fps, 10) === state.fps));
-      videoBitrateSelect.value = String(state.videoBitrate);
-      document.getElementById('audioBitrateSelect').value = String(state.audioBitrate);
+      videoBitrateDropdown.setValue(state.videoBitrate);
+      audioBitrateDropdown.setValue(state.audioBitrate);
 
       document.getElementById('waveWidthSlider').value = state.waveWidth;
       document.getElementById('waveWidthVal').textContent = `${state.waveWidth}%`;
       document.getElementById('waveThickSlider').value = state.waveThickness;
       document.getElementById('waveThickVal').textContent = `${state.waveThickness.toFixed(1)}x`;
-
-      document.getElementById('sensSlider').value = state.sensitivity;
-      document.getElementById('sensValue').textContent = `${state.sensitivity.toFixed(1)}x`;
-      document.getElementById('smoothSlider').value = state.smoothing;
-      document.getElementById('smoothVal').textContent = state.smoothing.toFixed(2);
-      if (analyser) analyser.smoothingTimeConstant = state.smoothing;
-
-      document.querySelectorAll('.freq-preset').forEach(b => {
-        b.classList.toggle('active', parseInt(b.dataset.min, 10) === state.minFreq && parseInt(b.dataset.max, 10) === state.maxFreq);
-      });
-      updateFreqUI();
-
-      document.querySelectorAll('.eq-preset').forEach(b => {
-        b.classList.toggle('active', b.dataset.eq === state.eqBands.join(','));
-      });
-      syncEqUI();
 
       // Sync Color Inputs
       const fallbackColors = {
@@ -3983,7 +4042,7 @@
       // Group 1: Built-in Presets
       const hdrBuiltin = document.createElement('div');
       hdrBuiltin.className = 'px-2.5 pt-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[#8DA2B5]';
-      hdrBuiltin.textContent = 'Preset Bawaan (5)';
+      hdrBuiltin.textContent = 'Preset Bawaan (3)';
       presetMenuPanel.appendChild(hdrBuiltin);
 
       Object.keys(BUILTIN_PRESETS).forEach((name) => {
@@ -4248,6 +4307,447 @@
       }
 
     })();
+
+    /* ========================================================================
+       8. MULTI-LANGUAGE ENGINE (ID / EN / JP)
+       ======================================================================== */
+    const I18N = {
+      id: {
+        status_ready: 'Siap — unggah file audio',
+        no_file: 'Belum ada file',
+        light_menu: 'Light Menu',
+        dark_menu: 'Dark Menu',
+        render_title: 'Merender Video MP4',
+        render_cancel: 'Batalkan Render',
+        canvas_hint: 'Scroll zoom • Ctrl + geser pan • Klik elemen geser / resize',
+        loop_btn: 'Loop',
+        preset_title: 'Template / Preset',
+        export_json: 'Export JSON',
+        import_json: 'Import JSON',
+        preset_select_placeholder: '-- Pilih Preset --',
+        preset_group_builtin: 'Preset Bawaan (3)',
+        preset_group_user: 'Preset Tersimpan',
+        btn_load: 'Muat',
+        btn_delete: 'Hapus',
+        btn_save: 'Simpan',
+        preset_placeholder: 'Nama preset baru (mis. Lo-Fi Dark)...',
+        card1_title: '1. Audio & Logo',
+        drop_audio_title: 'Klik atau tarik file audio ke sini',
+        btn_upload_logo: 'Unggah Logo PNG (Opsional)',
+        btn_reset: 'Reset',
+        card2_title: '2. Gaya, Background & Teks',
+        ink_dark: 'Teks & Ikon: Gelap',
+        ink_light: 'Teks & Ikon: Terang',
+        bg_canvas: 'Background Kanvas',
+        btn_upload_bg: 'Unggah Gambar Background',
+        bg_blur: 'Blur Gambar',
+        bg_dim: 'Redupkan (Overlay)',
+        label_song_title: 'Judul Lagu',
+        label_artist: 'Channel / Artis',
+        label_tag: 'Tag / Handle',
+        label_vis_style: 'Gaya Visualizer',
+        style_bars: 'Garis Spektrum',
+        style_wave: 'Gelombang',
+        style_circle: 'Lingkaran',
+        layout_section: 'Tata Letak, Ukuran & Visibilitas',
+        hide_motifs: 'Hide Hiasan',
+        show_motifs: 'Show Hiasan',
+        pill_logo: 'Logo',
+        pill_title: 'Judul',
+        pill_tag: 'Tag',
+        pill_wave: 'Wave',
+        pill_bar: 'Bar',
+        pill_motif1: 'Hiasan 1',
+        pill_motif2: 'Hiasan 2',
+        pill_motif3: 'Hiasan 3',
+        pill_motif4: 'Hiasan 4',
+        el_logo: 'Logo',
+        el_title: 'Judul & Artis',
+        el_tag: 'Tag',
+        el_visualizer: 'Waveform',
+        el_progress: 'Progress Bar',
+        el_motif1: 'Hiasan 1',
+        el_motif2: 'Hiasan 2',
+        el_motif3: 'Hiasan 3',
+        el_motif4: 'Hiasan 4',
+        label_size: 'Ukuran',
+        vis_shown: 'Tampil',
+        vis_hidden: 'Disembunyikan',
+        label_wave_width: 'Lebar Wave / Bar',
+        label_wave_thick: 'Ketebalan Garis',
+        label_colors: 'Warna Teks & Elemen',
+        btn_reset_colors: 'Reset Warna',
+        color_title: 'Judul',
+        color_artist: 'Artis',
+        color_tag: 'Tag',
+        color_wave: 'Wave',
+        color_bar: 'Bar',
+        color_logo: 'Logo',
+        card3_title: '3. Frekuensi & Smoothing',
+        freq_vocal: 'Vokal & Mid (250–4k)',
+        label_min_freq: 'Min Frekuensi',
+        label_max_freq: 'Max Frekuensi',
+        label_eq: 'Equalizer Waveform (5-Band EQ)',
+        btn_eq_reset: 'Flat (Reset)',
+        eq_vocal: 'Vokal',
+        label_smoothing: 'Smoothing (Kehalusan)',
+        smooth_sharp: 'Tajam',
+        smooth_calm: 'Tenang / Halus',
+        label_sensitivity: 'Sensitivitas (Gain)',
+        card4_title: '4. Render & Export MP4',
+        label_format_res: 'Format & Resolusi',
+        label_fps: 'Frame Rate (Mentok 60 FPS)',
+        label_video_br: 'Bitrate Video',
+        label_audio_br: 'Bitrate Audio',
+        btn_render: 'Render & Export MP4',
+        render_desc: 'Merender langsung per frame (offline) ke file .MP4 lengkap dengan audio, tanpa perlu merekam layar secara real-time.',
+        vbr_4: '4 Mbps (Hemat)',
+        vbr_8: '8 Mbps (FHD Standar)',
+        vbr_15: '15 Mbps (Tinggi)',
+        vbr_25: '25 Mbps (4K Ultra)',
+        vbr_40: '40 Mbps (4K Master)',
+        abr_128: '128 kbps (AAC)',
+        abr_192: '192 kbps (Standar)',
+        abr_256: '256 kbps (Tinggi)',
+        abr_320: '320 kbps (Studio)',
+        status_lang_changed: 'Bahasa diubah ke Indonesia',
+      },
+      en: {
+        status_ready: 'Ready — upload an audio file',
+        no_file: 'No file loaded',
+        light_menu: 'Light Menu',
+        dark_menu: 'Dark Menu',
+        render_title: 'Rendering MP4 Video',
+        render_cancel: 'Cancel Render',
+        canvas_hint: 'Scroll to zoom • Ctrl + drag to pan • Click element to move / resize',
+        loop_btn: 'Loop',
+        preset_title: 'Template / Preset',
+        export_json: 'Export JSON',
+        import_json: 'Import JSON',
+        preset_select_placeholder: '-- Select Preset --',
+        preset_group_builtin: 'Built-in Presets (3)',
+        preset_group_user: 'Saved Presets',
+        btn_load: 'Load',
+        btn_delete: 'Delete',
+        btn_save: 'Save',
+        preset_placeholder: 'New preset name (e.g. Lo-Fi Dark)...',
+        card1_title: '1. Audio & Logo',
+        drop_audio_title: 'Click or drop an audio file here',
+        btn_upload_logo: 'Upload PNG Logo (Optional)',
+        btn_reset: 'Reset',
+        card2_title: '2. Style, Background & Text',
+        ink_dark: 'Text & Icons: Dark',
+        ink_light: 'Text & Icons: Light',
+        bg_canvas: 'Canvas Background',
+        btn_upload_bg: 'Upload Background Image',
+        bg_blur: 'Image Blur',
+        bg_dim: 'Dim Overlay',
+        label_song_title: 'Song Title',
+        label_artist: 'Channel / Artist',
+        label_tag: 'Tag / Handle',
+        label_vis_style: 'Visualizer Style',
+        style_bars: 'Spectrum Bars',
+        style_wave: 'Waveform',
+        style_circle: 'Circular',
+        layout_section: 'Layout, Scale & Visibility',
+        hide_motifs: 'Hide Motifs',
+        show_motifs: 'Show Motifs',
+        pill_logo: 'Logo',
+        pill_title: 'Title',
+        pill_tag: 'Tag',
+        pill_wave: 'Wave',
+        pill_bar: 'Bar',
+        pill_motif1: 'Motif 1',
+        pill_motif2: 'Motif 2',
+        pill_motif3: 'Motif 3',
+        pill_motif4: 'Motif 4',
+        el_logo: 'Logo',
+        el_title: 'Title & Artist',
+        el_tag: 'Tag',
+        el_visualizer: 'Waveform',
+        el_progress: 'Progress Bar',
+        el_motif1: 'Motif 1',
+        el_motif2: 'Motif 2',
+        el_motif3: 'Motif 3',
+        el_motif4: 'Motif 4',
+        label_size: 'Scale',
+        vis_shown: 'Visible',
+        vis_hidden: 'Hidden',
+        label_wave_width: 'Wave / Bar Width',
+        label_wave_thick: 'Line Thickness',
+        label_colors: 'Text & Element Colors',
+        btn_reset_colors: 'Reset Colors',
+        color_title: 'Title',
+        color_artist: 'Artist',
+        color_tag: 'Tag',
+        color_wave: 'Wave',
+        color_bar: 'Bar',
+        color_logo: 'Logo',
+        card3_title: '3. Frequency & Smoothing',
+        freq_vocal: 'Vocal & Mid (250–4k)',
+        label_min_freq: 'Min Frequency',
+        label_max_freq: 'Max Frequency',
+        label_eq: 'Waveform Equalizer (5-Band EQ)',
+        btn_eq_reset: 'Flat (Reset)',
+        eq_vocal: 'Vocal',
+        label_smoothing: 'Smoothing',
+        smooth_sharp: 'Sharp',
+        smooth_calm: 'Smooth / Calm',
+        label_sensitivity: 'Sensitivity (Gain)',
+        card4_title: '4. Render & Export MP4',
+        label_format_res: 'Format & Resolution',
+        label_fps: 'Frame Rate (Max 60 FPS)',
+        label_video_br: 'Video Bitrate',
+        label_audio_br: 'Audio Bitrate',
+        btn_render: 'Render & Export MP4',
+        render_desc: 'Renders directly frame-by-frame (offline) into an .MP4 file with audio, without real-time screen recording.',
+        vbr_4: '4 Mbps (Compact)',
+        vbr_8: '8 Mbps (FHD Standard)',
+        vbr_15: '15 Mbps (High)',
+        vbr_25: '25 Mbps (4K Ultra)',
+        vbr_40: '40 Mbps (4K Master)',
+        abr_128: '128 kbps (AAC)',
+        abr_192: '192 kbps (Standard)',
+        abr_256: '256 kbps (High)',
+        abr_320: '320 kbps (Studio)',
+        status_lang_changed: 'Language switched to English',
+      },
+      jp: {
+        status_ready: '準備完了 — 音声ファイルをアップロード',
+        no_file: 'ファイル未選択',
+        light_menu: 'ライトUI',
+        dark_menu: 'ダークUI',
+        render_title: 'MP4動画をレンダリング中',
+        render_cancel: 'レンダリングを中止',
+        canvas_hint: 'スクロールで拡大縮小 • Ctrl+ドラッグで移動 • 要素クリックで位置・サイズ変更',
+        loop_btn: 'ループ',
+        preset_title: 'テンプレート / プリセット',
+        export_json: 'JSON書出',
+        import_json: 'JSON読込',
+        preset_select_placeholder: '-- プリセットを選択 --',
+        preset_group_builtin: '標準プリセット (3)',
+        preset_group_user: '保存済みプリセット',
+        btn_load: '適用',
+        btn_delete: '削除',
+        btn_save: '保存',
+        preset_placeholder: '新しいプリセット名 (例: Lo-Fi Dark)...',
+        card1_title: '1. オーディオ & ロゴ',
+        drop_audio_title: 'クリックまたは音声ファイルをドロップ',
+        btn_upload_logo: 'PNGロゴをアップロード (任意)',
+        btn_reset: 'リセット',
+        card2_title: '2. スタイル・背景・テキスト',
+        ink_dark: '文字・アイコン: ダーク',
+        ink_light: '文字・アイコン: ライト',
+        bg_canvas: 'キャンバス背景',
+        btn_upload_bg: '背景画像をアップロード',
+        bg_blur: '背景ぼかし',
+        bg_dim: '暗さ (オーバーレイ)',
+        label_song_title: '曲名',
+        label_artist: 'チャンネル / アーティスト',
+        label_tag: 'タグ / ハンドル',
+        label_vis_style: 'ビジュアライザースタイル',
+        style_bars: 'スペクトラム',
+        style_wave: 'ウェーブ',
+        style_circle: 'サークル',
+        layout_section: 'レイアウト・サイズ・表示',
+        hide_motifs: '装飾を隠す',
+        show_motifs: '装飾を表示',
+        pill_logo: 'ロゴ',
+        pill_title: 'タイトル',
+        pill_tag: 'タグ',
+        pill_wave: '波形',
+        pill_bar: 'バー',
+        pill_motif1: '装飾 1',
+        pill_motif2: '装飾 2',
+        pill_motif3: '装飾 3',
+        pill_motif4: '装飾 4',
+        el_logo: 'ロゴ',
+        el_title: 'タイトル & アーティスト',
+        el_tag: 'タグ',
+        el_visualizer: 'ウェーブフォーム',
+        el_progress: '再生バー',
+        el_motif1: '装飾 1',
+        el_motif2: '装飾 2',
+        el_motif3: '装飾 3',
+        el_motif4: '装飾 4',
+        label_size: 'サイズ',
+        vis_shown: '表示中',
+        vis_hidden: '非表示',
+        label_wave_width: '波形・バー幅',
+        label_wave_thick: '線の太さ',
+        label_colors: 'テキスト & 要素の色',
+        btn_reset_colors: '色をリセット',
+        color_title: 'タイトル',
+        color_artist: '作者',
+        color_tag: 'タグ',
+        color_wave: '波形',
+        color_bar: 'バー',
+        color_logo: 'ロゴ',
+        card3_title: '3. 周波数 & スムージング',
+        freq_vocal: 'ボーカル & 中域 (250–4k)',
+        label_min_freq: '最小周波数',
+        label_max_freq: '最大周波数',
+        label_eq: '波形イコライザー (5-Band EQ)',
+        btn_eq_reset: 'フラット (リセット)',
+        eq_vocal: 'ボーカル',
+        label_smoothing: 'スムージング (滑らかさ)',
+        smooth_sharp: 'シャープ',
+        smooth_calm: '滑らか',
+        label_sensitivity: '感度 (ゲイン)',
+        card4_title: '4. MP4レンダリング & 書き出し',
+        label_format_res: 'フォーマット & 解像度',
+        label_fps: 'フレームレート (最大60 FPS)',
+        label_video_br: '映像ビットレート',
+        label_audio_br: '音声ビットレート',
+        btn_render: 'MP4をレンダリング & 書き出し',
+        render_desc: 'リアルタイム録画なしで、音声付き.MP4をフレーム単位で直接オフライン書き出しします。',
+        vbr_4: '4 Mbps (軽量)',
+        vbr_8: '8 Mbps (FHD標準)',
+        vbr_15: '15 Mbps (高画質)',
+        vbr_25: '25 Mbps (4K Ultra)',
+        vbr_40: '40 Mbps (4K Master)',
+        abr_128: '128 kbps (AAC)',
+        abr_192: '192 kbps (標準)',
+        abr_256: '256 kbps (高音質)',
+        abr_320: '320 kbps (スタジオ)',
+        status_lang_changed: '言語を日本語に切り替えました',
+      },
+    };
+
+    function t(key) {
+      const dict = I18N[state.lang] || I18N.id;
+      return dict[key] || I18N.id[key] || key;
+    }
+
+    const langDropdown = createCustomDropdown({
+      wrapId: 'langDropdownWrap',
+      triggerId: 'langTriggerBtn',
+      labelId: 'langTriggerLabel',
+      chevronId: 'langTriggerChevron',
+      panelId: 'langMenuPanel',
+      initialValue: 'id',
+      options: [
+        { value: 'id', label: 'Indonesia (ID)', shortLabel: 'ID' },
+        { value: 'en', label: 'English (EN)',   shortLabel: 'EN' },
+        { value: 'jp', label: '日本語 (JP)',     shortLabel: 'JP' },
+      ],
+      onSelect: (val) => applyLanguage(val, true),
+    });
+
+    function applyLanguage(lang, announce = false) {
+      const safeLang = I18N[lang] ? lang : 'id';
+      state.lang = safeLang;
+      document.documentElement.lang = safeLang === 'jp' ? 'ja' : safeLang;
+      langDropdown.setValue(safeLang);
+      try { localStorage.setItem('kumori_ui_lang', safeLang); } catch (_) {}
+
+      // 1. Update static data-i18n elements
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (key) el.textContent = t(key);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        const key = el.dataset.i18nPlaceholder;
+        if (key) el.placeholder = t(key);
+      });
+
+      // 2. Update dynamic EL_LABELS
+      EL_LABELS.logo = t('el_logo');
+      EL_LABELS.title = t('el_title');
+      EL_LABELS.tag = t('el_tag');
+      EL_LABELS.visualizer = t('el_visualizer');
+      EL_LABELS.progress = t('el_progress');
+      EL_LABELS.motif1 = t('el_motif1');
+      EL_LABELS.motif2 = t('el_motif2');
+      EL_LABELS.motif3 = t('el_motif3');
+      EL_LABELS.motif4 = t('el_motif4');
+
+      // 3. Update theme toggle, foreground ink button, audio source label, element controls
+      uiThemeLabel.textContent = state.uiDark ? t('light_menu') : t('dark_menu');
+      darkBtn.textContent = state.darkCanvas ? t('ink_light') : t('ink_dark');
+      if (!state.hasAudio) {
+        document.getElementById('audioSourceLabel').textContent = t('no_file');
+      }
+      syncElementControlUI(state.activeControlEl);
+
+      // 4. Update custom dropdown options (Bitrate Video & Audio)
+      videoBitrateDropdown.setOptions([
+        { value: 4000000,  label: t('vbr_4') },
+        { value: 8000000,  label: t('vbr_8') },
+        { value: 15000000, label: t('vbr_15') },
+        { value: 25000000, label: t('vbr_25') },
+        { value: 40000000, label: t('vbr_40') },
+      ]);
+      audioBitrateDropdown.setOptions([
+        { value: 128000, label: t('abr_128') },
+        { value: 192000, label: t('abr_192') },
+        { value: 256000, label: t('abr_256') },
+        { value: 320000, label: t('abr_320') },
+      ]);
+
+      // 5. Refresh preset menu headers & trigger placeholder
+      refreshPresetDropdown(selectedPresetVal);
+
+      if (announce) {
+        updateStatus(t('status_lang_changed'), '#2B303A');
+      } else if (!state.hasAudio) {
+        statusText.textContent = t('status_ready');
+      }
+    }
+
+    // Hook dynamic UI sync functions to use t()
+    const _origSyncForeground = syncForegroundBtn;
+    syncForegroundBtn = function() {
+      darkBtn.textContent = state.darkCanvas ? t('ink_light') : t('ink_dark');
+      darkBtn.classList.toggle('active', state.darkCanvas);
+    };
+
+    const _origApplyUITheme = applyUITheme;
+    applyUITheme = function(isDark) {
+      _origApplyUITheme(isDark);
+      uiThemeLabel.textContent = isDark ? t('light_menu') : t('dark_menu');
+    };
+
+    const _origSyncMotifBulk = syncMotifBulkBtn;
+    syncMotifBulkBtn = function() {
+      const anyVisible = ['motif1', 'motif2', 'motif3', 'motif4'].some(k => state.visible[k]);
+      toggleAllMotifsBtn.textContent = anyVisible ? t('hide_motifs') : t('show_motifs');
+    };
+
+    const _origSyncElUI = syncElementControlUI;
+    syncElementControlUI = function(elKey) {
+      _origSyncElUI(elKey);
+      if (!elKey || !state.layout[elKey]) return;
+      const isVis = !!state.visible[elKey];
+      toggleElVisLabel.textContent = isVis ? t('vis_shown') : t('vis_hidden');
+    };
+
+    const _origSyncPresetTrigger = syncPresetTrigger;
+    syncPresetTrigger = function() {
+      _origSyncPresetTrigger();
+      if (!resolvePresetByValue(selectedPresetVal)) {
+        presetTriggerLabel.textContent = t('preset_select_placeholder');
+      }
+    };
+
+    const _origRefreshPreset = refreshPresetDropdown;
+    refreshPresetDropdown = function(selectedVal = selectedPresetVal) {
+      _origRefreshPreset(selectedVal);
+      const headers = presetMenuPanel.querySelectorAll('div.uppercase');
+      if (headers[0]) headers[0].textContent = t('preset_group_builtin');
+      if (headers[1]) {
+        const userCount = Object.keys(getSavedPresets()).length;
+        headers[1].textContent = `${t('preset_group_user')} (${userCount})`;
+      }
+    };
+
+    // Restore saved language on startup
+    try {
+      const savedLang = localStorage.getItem('kumori_ui_lang');
+      applyLanguage(savedLang || 'id', false);
+    } catch (_) {
+      applyLanguage('id', false);
+    }
 
     // Start render loop
     requestAnimationFrame(renderFrame);
