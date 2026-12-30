@@ -1,0 +1,12 @@
+[package]
+name = "render-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+core-state = { path = "../core-state" }
+audio-engine = { path = "../audio-engine" }
+tiny-skia = "0.11"
+image = "0.25"
+fontdue = "0.9"

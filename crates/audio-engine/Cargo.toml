@@ -1,0 +1,10 @@
+[package]
+name = "audio-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+symphonia = { version = "0.5", features = ["mp3", "wav", "flac", "ogg", "aac", "isomp4"] }
+rustfft = "6.2"
+rodio = { version = "0.20", features = ["symphonia-all"] }

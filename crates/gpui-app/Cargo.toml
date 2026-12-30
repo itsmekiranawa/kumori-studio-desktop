@@ -1,0 +1,23 @@
+[package]
+name = "gpui-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+core-state = { path = "../core-state" }
+audio-engine = { path = "../audio-engine" }
+render-engine = { path = "../render-engine" }
+gpui = "0.2"
+
+[[bin]]
+name = "KumoriStudio"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
