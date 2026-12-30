@@ -1337,45 +1337,78 @@ impl KumoriStudioApp {
     }
 
     fn on_upload_audio(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = pick_audio_file() {
-            if let Some(player) = &mut self.player {
-                player.stop();
+        let slot: Arc<Mutex<Option<Option<(PathBuf, Result<(DecodedAudio, Vec<f32>), String>)>>>> =
+            Arc::new(Mutex::new(None));
+        let slot_bg = slot.clone();
+        std::thread::spawn(move || {
+            let res = pick_audio_file().map(|path| {
+                let decoded = decode_audio_file(&path).map(|audio| {
+                    let peaks = extract_waveform_peaks(&audio.mono, 96);
+                    (audio, peaks)
+                });
+                (path, decoded)
+            });
+            if let Ok(mut guard) = slot_bg.lock() {
+                *guard = Some(res);
             }
-            self.is_playing = false;
-            self.playback_loaded = false;
+        });
 
-            match decode_audio_file(&path) {
-                Ok(audio) => {
-                    let name = path
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("audio")
-                        .to_string();
-                    let default_title = Preset::default().song_title;
-                    if self.preset.song_title.trim().is_empty()
-                        || self.preset.song_title == default_title
-                        || self.preset.song_title == "Afternoon Clouds / 午後のくもり"
-                    {
-                        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                            self.preset.song_title = stem.to_string();
-                            self.persist_preset();
-                        }
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(50))
+                    .await;
+                let done = slot.lock().ok().and_then(|mut g| g.take());
+                if let Some(picked) = done {
+                    if let Some((path, decoded)) = picked {
+                        let _ = this.update(cx, |app, cx| {
+                            if let Some(player) = &mut app.player {
+                                player.stop();
+                            }
+                            app.is_playing = false;
+                            app.playback_loaded = false;
+
+                            match decoded {
+                                Ok((audio, peaks)) => {
+                                    let name = path
+                                        .file_name()
+                                        .and_then(|n| n.to_str())
+                                        .unwrap_or("audio")
+                                        .to_string();
+                                    let default_title = Preset::default().song_title;
+                                    if app.preset.song_title.trim().is_empty()
+                                        || app.preset.song_title == default_title
+                                        || app.preset.song_title == "Afternoon Clouds / 午後のくもり"
+                                    {
+                                        if let Some(stem) =
+                                            path.file_stem().and_then(|s| s.to_str())
+                                        {
+                                            app.preset.song_title = stem.to_string();
+                                            app.persist_preset();
+                                        }
+                                    }
+                                    app.status =
+                                        format!("Dimuat: {} ({:.1}s)", name, audio.duration_sec);
+                                    app.waveform_peaks = peaks;
+                                    app.current_time_sec = 0.0;
+                                    app.clip_start_sec = 0.0;
+                                    app.clip_end_sec = None;
+                                    app.audio_path = Some(path);
+                                    app.decoded_audio = Some(Arc::new(audio));
+                                    app.refresh_preview_at(0.0);
+                                }
+                                Err(e) => {
+                                    app.status = format!("Error: {e}");
+                                }
+                            }
+                            cx.notify();
+                        });
                     }
-                    self.status = format!("Dimuat: {} ({:.1}s)", name, audio.duration_sec);
-                    self.waveform_peaks = extract_waveform_peaks(&audio.mono, 96);
-                    self.current_time_sec = 0.0;
-                    self.clip_start_sec = 0.0;
-                    self.clip_end_sec = None;
-                    self.audio_path = Some(path);
-                    self.decoded_audio = Some(Arc::new(audio));
-                    self.refresh_preview_at(0.0);
-                }
-                Err(e) => {
-                    self.status = format!("Error: {e}");
+                    break;
                 }
             }
-            cx.notify();
-        }
+        })
+        .detach();
     }
 
     fn on_use_filename_as_title(&mut self, cx: &mut Context<Self>) {
@@ -1393,16 +1426,39 @@ impl KumoriStudioApp {
     }
 
     fn on_pick_bg_image(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = pick_image_file() {
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("background")
-                .to_string();
-            self.bg_image_path = Some(path);
-            self.status = format!("Background: {name}");
-            cx.notify();
-        }
+        let slot: Arc<Mutex<Option<Option<PathBuf>>>> = Arc::new(Mutex::new(None));
+        let slot_bg = slot.clone();
+        std::thread::spawn(move || {
+            let res = pick_image_file();
+            if let Ok(mut guard) = slot_bg.lock() {
+                *guard = Some(res);
+            }
+        });
+
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(50))
+                    .await;
+                let done = slot.lock().ok().and_then(|mut g| g.take());
+                if let Some(picked) = done {
+                    if let Some(path) = picked {
+                        let _ = this.update(cx, |app, cx| {
+                            let name = path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("background")
+                                .to_string();
+                            app.bg_image_path = Some(path);
+                            app.status = format!("Background: {name}");
+                            cx.notify();
+                        });
+                    }
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn on_clear_bg_image(&mut self, cx: &mut Context<Self>) {
@@ -1412,16 +1468,39 @@ impl KumoriStudioApp {
     }
 
     fn on_pick_logo_image(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = pick_image_file() {
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("logo")
-                .to_string();
-            self.logo_image_path = Some(path);
-            self.status = format!("Logo: {name}");
-            cx.notify();
-        }
+        let slot: Arc<Mutex<Option<Option<PathBuf>>>> = Arc::new(Mutex::new(None));
+        let slot_bg = slot.clone();
+        std::thread::spawn(move || {
+            let res = pick_image_file();
+            if let Ok(mut guard) = slot_bg.lock() {
+                *guard = Some(res);
+            }
+        });
+
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(50))
+                    .await;
+                let done = slot.lock().ok().and_then(|mut g| g.take());
+                if let Some(picked) = done {
+                    if let Some(path) = picked {
+                        let _ = this.update(cx, |app, cx| {
+                            let name = path
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("logo")
+                                .to_string();
+                            app.logo_image_path = Some(path);
+                            app.status = format!("Logo: {name}");
+                            cx.notify();
+                        });
+                    }
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn on_clear_logo_image(&mut self, cx: &mut Context<Self>) {
